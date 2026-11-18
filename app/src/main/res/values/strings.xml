@@ -5,6 +5,5 @@
     <string name="widget_countdown_description">Days left until your SSB or exam date</string>
     <string name="notification_channel_updates">Bookings &amp; services</string>
     <string name="notification_channel_reminders">Practice reminders</string>
-    <!-- Web client ID (OAuth client_type 3) from google-services.json — public by design. -->
-    <string name="google_web_client_id" translatable="false">376218276319-2h2tg04ru07j7jebhjotunac3npath3h.apps.googleusercontent.com</string>
+    <!-- default_web_client_id is generated from google-services.json by the gms plugin. -->
 </resources>

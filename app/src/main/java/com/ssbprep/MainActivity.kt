@@ -4,17 +4,60 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.ssbprep.core.navigation.AppNavHost
+import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.activity.viewModels
+import com.ssbprep.core.data.auth.AuthRepository
+import com.ssbprep.core.data.auth.AuthState
+import com.ssbprep.core.data.prefs.AppPrefs
+import com.ssbprep.core.data.prefs.Settings
 import com.ssbprep.core.designsystem.theme.SSBPrepTheme
+import com.ssbprep.core.navigation.AppNavHost
+import com.ssbprep.feature.auth.AuthScreen
+import com.ssbprep.feature.auth.VerifyEmailScreen
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+@HiltViewModel
+class RootViewModel @Inject constructor(val auth: AuthRepository, prefs: AppPrefs) : ViewModel() {
+    val authState: StateFlow<AuthState> = auth.authState.stateIn(viewModelScope, SharingStarted.Eagerly, AuthState.Loading)
+    val settings: StateFlow<Settings?> = prefs.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val root: RootViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { SSBPrepTheme { AppNavHost() } }
+        // Hold the splash until we know whether the user is signed in (avoids a login-screen flash).
+        splash.setKeepOnScreenCondition { root.authState.value == AuthState.Loading || root.settings.value == null }
+
+        setContent {
+            val auth by root.authState.collectAsStateWithLifecycle()
+            val settings by root.settings.collectAsStateWithLifecycle()
+            SSBPrepTheme(mode = settings?.themeMode ?: com.ssbprep.core.designsystem.theme.ThemeMode.System) {
+                Crossfade(targetState = auth::class, label = "auth") { _ ->
+                    when (val a = auth) {
+                        AuthState.Loading -> Unit
+                        AuthState.SignedOut -> AuthScreen(onOpenLegal = {
+                            runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.ssbprep.feature.profile.LEGAL_URL))) }
+                        })
+                        is AuthState.NeedsVerification -> VerifyEmailScreen(a.user.email, root.auth)
+                        is AuthState.SignedIn -> AppNavHost()
+                    }
+                }
+            }
+        }
     }
 }

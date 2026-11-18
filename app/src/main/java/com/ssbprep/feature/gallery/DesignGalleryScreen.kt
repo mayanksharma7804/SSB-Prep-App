@@ -55,12 +55,22 @@ fun DesignGalleryScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(start = Spacing.gutter, end = Spacing.gutter, top = padding.calculateTopPadding(), bottom = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            item { SectionHeader("Logo concepts") }
+            item { DebugTools() }
+            item { SectionHeader("Logo — tri-service crest") }
             item {
                 Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                    LogoConcept("A · Chevrons", R.drawable.ic_logo_a_fg)
-                    LogoConcept("B · Star wings", R.drawable.ic_logo_b_fg)
-                    LogoConcept("C · Shield", R.drawable.ic_logo_c_fg)
+                    LogoConcept("1 · Tri-service", R.drawable.ic_bg_triservice, R.drawable.ic_crest_fg)
+                    LogoConcept("2 · Command blue", R.drawable.ic_launcher_background, R.drawable.ic_crest_fg)
+                    LogoConcept("3 · Navy & gold", R.drawable.ic_bg_navy, R.drawable.ic_crest_fg_gold)
+                }
+            }
+            item {
+                // Large preview to judge detail.
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(220.dp).clip(RoundedCornerShape(56.dp))) {
+                        Image(painterResource(R.drawable.ic_bg_triservice), null, Modifier.size(330.dp).align(Alignment.Center), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        Image(painterResource(R.drawable.ic_crest_fg), "Crest", Modifier.size(330.dp).align(Alignment.Center))
+                    }
                 }
             }
             item { SectionHeader("Colour") }
@@ -126,13 +136,17 @@ fun DesignGalleryScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun LogoConcept(label: String, @DrawableRes fg: Int) {
+private fun LogoConcept(label: String, @DrawableRes bg: Int, @DrawableRes fg: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(88.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF2563EB)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(painterResource(fg), contentDescription = label, modifier = Modifier.size(132.dp))
+        Box(Modifier.size(92.dp).clip(RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
+            Image(painterResource(bg), null, modifier = Modifier.size(138.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            Image(painterResource(fg), contentDescription = label, modifier = Modifier.size(138.dp))
+        }
+        Spacer(Modifier.height(Spacing.xs))
+        // Actual home-screen size (48dp) in a circle mask.
+        Box(Modifier.size(48.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+            Image(painterResource(bg), null, modifier = Modifier.size(72.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            Image(painterResource(fg), null, modifier = Modifier.size(72.dp))
         }
         Spacer(Modifier.height(Spacing.xs))
         // Themed (monochrome) preview on a light chip

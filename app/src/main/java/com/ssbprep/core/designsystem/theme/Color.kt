@@ -98,6 +98,29 @@ val DarkColors: ColorScheme = darkColorScheme(
     inverseOnSurface = Palette.Night0,
 )
 
+/** A category colour: strong tone for icons/text + soft container for badges/backgrounds. */
+@Immutable
+data class Accent(val color: Color, val container: Color)
+
+/**
+ * Category palette — gives each part of the app its own identity so screens don't feel monotone.
+ * TAT violet · WAT teal · SRT orange · SDT pink · services green · streak amber ·
+ * Army red · Navy blue · Air Force sky.
+ */
+@Immutable
+data class Accents(
+    val blue: Accent,
+    val violet: Accent,
+    val teal: Accent,
+    val orange: Accent,
+    val pink: Accent,
+    val green: Accent,
+    val amber: Accent,
+    val army: Accent,
+    val navy: Accent,
+    val sky: Accent,
+)
+
 /** Semantic colours Material 3 doesn't model directly. */
 @Immutable
 data class ExtendedColors(
@@ -106,6 +129,12 @@ data class ExtendedColors(
     val danger: Color,
     val successContainer: Color,
     val warningContainer: Color,
+    val accents: Accents,
+    /** Gradient stops for hero cards (countdown, full dossier). */
+    val heroStart: Color,
+    val heroEnd: Color,
+    val dossierStart: Color,
+    val dossierEnd: Color,
 )
 
 val LightExtended = ExtendedColors(
@@ -114,6 +143,22 @@ val LightExtended = ExtendedColors(
     danger = Palette.Red600,
     successContainer = Color(0xFFE8F7EE),
     warningContainer = Color(0xFFFEF3E2),
+    accents = Accents(
+        blue = Accent(Palette.Blue600, Palette.Blue50),
+        violet = Accent(Color(0xFF7C3AED), Color(0xFFF3EEFF)),
+        teal = Accent(Color(0xFF0D9488), Color(0xFFE6F6F4)),
+        orange = Accent(Color(0xFFEA580C), Color(0xFFFFF0E6)),
+        pink = Accent(Color(0xFFDB2777), Color(0xFFFDEBF3)),
+        green = Accent(Palette.Green600, Color(0xFFE8F7EE)),
+        amber = Accent(Color(0xFFD97706), Color(0xFFFEF3E2)),
+        army = Accent(Color(0xFFB3202A), Color(0xFFFCEBEC)),
+        navy = Accent(Color(0xFF0B2A5B), Color(0xFFE8EDF6)),
+        sky = Accent(Color(0xFF2F80D1), Color(0xFFE7F1FB)),
+    ),
+    heroStart = Color(0xFF2563EB),
+    heroEnd = Color(0xFF6D28D9),
+    dossierStart = Color(0xFF0B2A5B),
+    dossierEnd = Color(0xFF2F80D1),
 )
 
 val DarkExtended = ExtendedColors(
@@ -122,6 +167,22 @@ val DarkExtended = ExtendedColors(
     danger = Palette.Red400,
     successContainer = Color(0xFF12291C),
     warningContainer = Color(0xFF2E2210),
+    accents = Accents(
+        blue = Accent(Palette.Blue400, Color(0xFF1A2B55)),
+        violet = Accent(Color(0xFFA78BFA), Color(0xFF2A1F45)),
+        teal = Accent(Color(0xFF2DD4BF), Color(0xFF0F2E2B)),
+        orange = Accent(Color(0xFFFB923C), Color(0xFF33200F)),
+        pink = Accent(Color(0xFFF472B6), Color(0xFF36172A)),
+        green = Accent(Palette.Green400, Color(0xFF12291C)),
+        amber = Accent(Palette.Amber400, Color(0xFF2E2210)),
+        army = Accent(Color(0xFFF87171), Color(0xFF3A1517)),
+        navy = Accent(Color(0xFF93B4E8), Color(0xFF15233D)),
+        sky = Accent(Color(0xFF7DD3FC), Color(0xFF0E2A3D)),
+    ),
+    heroStart = Color(0xFF1E40AF),
+    heroEnd = Color(0xFF5B21B6),
+    dossierStart = Color(0xFF0B2A5B),
+    dossierEnd = Color(0xFF1D6FBF),
 )
 
 val LocalExtendedColors = staticCompositionLocalOf { LightExtended }

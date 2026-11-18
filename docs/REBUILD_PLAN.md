@@ -43,6 +43,23 @@ Milestone 0, in order, committing after each milestone and pausing at each ⏸ c
    *Recommendo*, *OLQ*, *SSB Ace*, *Cadet*, *Rcmd*, *Chest No.* (check availability first).
 5. TAT images: not copyrighted → keep.
 
+## 2a. Owner feedback at M1 checkpoint (2026-11-18)
+1. **Logo**: none of A/B/C. New logo must be SSB-related, have a **"+" in the centre**, and be an
+   amalgam of the three services — **IAF eagle, Navy anchor, Army crossed swords**.
+2. **UI**: liked the new UI, but it's monotonous (everything blue). Add colour variety — per-section
+   accent colours, livelier hero cards — while staying clean and user-friendly.
+3. Repo is now **private**.
+4. **Login screen on launch** (as before): sign-in / new registration with **Google** or
+   **email + password**.
+5. **Avatar**: top-left/top-right initial → use Google profile photo; fall back to the initial;
+   allow changing the photo from Profile (upload to `avatars/{uid}.jpg`).
+6. **Unlock card shows the next set**: after Set 3 is bought, it reads "Unlock Set 4", etc.
+7. **Full Dossier mode**: "Attempt full dossier" → choose **Male / Female** (content is male-only for
+   now; female falls back with a note until female sets exist) → choose set → TAT briefing → TAT
+   (12 pictures, real timing) → WAT briefing → WAT (60 words) → SRT briefing → SRT (60 situations,
+   30 min) → SDT briefing (5 headings) → SDT (15 min timer) → **celebration** (confetti + 🎉) → done.
+   Idea to offer: turn the completed dossier into a PDF and send it for the ₹199 analysis in one tap.
+
 ## 2b. Still open (ask when relevant, defaults apply otherwise)
 - Dossier turnaround time + feedback delivery (default: assessor uploads a feedback PDF in the
   assessor panel → candidate notified, views it in "My Services").

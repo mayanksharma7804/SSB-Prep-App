@@ -1,104 +1,97 @@
 package com.ssbprep.feature.home
 
+import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MilitaryTech
 import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RecordVoiceOver
-import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ssbprep.core.designsystem.component.AppCard
+import com.ssbprep.core.designsystem.component.AppTextField
+import com.ssbprep.core.designsystem.component.Avatar
+import com.ssbprep.core.designsystem.component.HeroCard
 import com.ssbprep.core.designsystem.component.IconBadge
 import com.ssbprep.core.designsystem.component.PrimaryButton
 import com.ssbprep.core.designsystem.component.SectionHeader
 import com.ssbprep.core.designsystem.component.StatTile
 import com.ssbprep.core.designsystem.component.Tag
 import com.ssbprep.core.designsystem.component.TagTone
+import com.ssbprep.core.designsystem.theme.Accent
 import com.ssbprep.core.designsystem.theme.AppTheme
 import com.ssbprep.core.designsystem.theme.Spacing
-
-data class HomeUiState(
-    val greeting: String = "Good evening",
-    val firstName: String = "Cadet",
-    val countdown: Countdown? = null,
-    val resume: ResumeItem? = null,
-    val streakDays: Int = 0,
-    val testsDone: Int = 0,
-    val setsUnlocked: Int = 2,
-    val setsTotal: Int = 6,
-    val news: List<NewsHeadline> = emptyList(),
-) {
-    data class Countdown(val label: String, val daysLeft: Int, val dateText: String)
-    data class ResumeItem(val title: String, val subtitle: String, val progress: Float)
-    data class NewsHeadline(val title: String, val source: String, val time: String)
-
-    companion object {
-        val Sample = HomeUiState(
-            greeting = "Good evening",
-            firstName = "Mayank",
-            countdown = Countdown("NDA SSB · Allahabad", 23, "Reporting 11 Dec 2026"),
-            resume = ResumeItem("TAT · Set 2", "Picture 5 of 12 · Timed mode", 5 / 12f),
-            streakDays = 4,
-            testsDone = 12,
-            setsUnlocked = 2,
-            setsTotal = 6,
-            news = listOf(
-                NewsHeadline("Indian Navy commissions third indigenous stealth frigate", "PIB", "2h ago"),
-                NewsHeadline("IAF begins trials of upgraded Tejas Mk1A avionics", "The Hindu", "5h ago"),
-                NewsHeadline("Army expands Agniveer technical intake for 2027", "Indian Express", "Yesterday"),
-            ),
-        )
-    }
-}
+import com.ssbprep.core.model.TestType
+import com.ssbprep.feature.practice.accent
+import com.ssbprep.feature.practice.icon
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @Composable
 fun HomeScreen(
-    state: HomeUiState = HomeUiState.Sample,
-    onEditCountdown: () -> Unit = {},
-    onResume: () -> Unit = {},
-    onPractice: (String) -> Unit = {},
-    onMockInterview: () -> Unit = {},
-    onDossier: () -> Unit = {},
-    onAllNews: () -> Unit = {},
+    onAvatar: () -> Unit,
+    onStartTest: (TestType, Int) -> Unit,
+    onOpenTest: (TestType) -> Unit,
+    onFullDossier: () -> Unit,
+    onMockInterview: () -> Unit,
+    onDossierReview: () -> Unit,
+    vm: HomeViewModel = hiltViewModel(),
 ) {
+    val s by vm.ui.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var editCountdown by rememberSaveable { mutableStateOf(false) }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -107,146 +100,135 @@ fun HomeScreen(
         contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        item { Greeting(state) }
-        item { CountdownCard(state.countdown, onEditCountdown) }
-        state.resume?.let { r -> item { ResumeCard(r, onResume) } }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                StatTile("${state.streakDays}", "Day streak", Modifier.weight(1f), Icons.Rounded.LocalFireDepartment)
-                StatTile("${state.testsDone}", "Tests done", Modifier.weight(1f), Icons.Rounded.CheckCircle)
-                StatTile("${state.setsUnlocked}/${state.setsTotal}", "Sets open", Modifier.weight(1f), Icons.Rounded.LockOpen)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = Spacing.xs)) {
+                Column(Modifier.weight(1f)) {
+                    Text(s.greeting + ",", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(s.firstName.ifBlank { "Cadet" }, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                IconButton(onClick = onAvatar, modifier = Modifier.size(52.dp)) { Avatar(s.photoUrl, s.initial, size = 44.dp) }
             }
         }
+        item { CountdownCard(s, onEdit = { editCountdown = true }) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                StatTile("${s.streakDays}", if (s.streakDays == 1) "Day streak" else "Day streak", Modifier.weight(1f), Icons.Rounded.LocalFireDepartment, AppTheme.extended.accents.amber.color)
+                StatTile("${s.testsDone}", "Tests done", Modifier.weight(1f), Icons.Rounded.CheckCircle, AppTheme.extended.accents.green.color)
+                StatTile("${s.setsOpen}/6", "Sets open", Modifier.weight(1f), Icons.Rounded.LockOpen, AppTheme.extended.accents.violet.color)
+            }
+        }
+        s.upNext?.let { next -> item { UpNextCard(next) { onStartTest(next.test, next.set) } } }
         item { SectionHeader("Quick practice") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                QuickTile("TAT", "12 pictures", Icons.Rounded.Image, Modifier.weight(1f)) { onPractice("TAT") }
-                QuickTile("WAT", "60 words", Icons.Rounded.TextFields, Modifier.weight(1f)) { onPractice("WAT") }
-                QuickTile("SRT", "60 situations", Icons.Rounded.Bolt, Modifier.weight(1f)) { onPractice("SRT") }
+                listOf(TestType.TAT to "12 pictures", TestType.WAT to "60 words", TestType.SRT to "60 situations").forEach { (t, sub) ->
+                    QuickTile(t.code, sub, t.icon, t.accent(), Modifier.weight(1f)) { onOpenTest(t) }
+                }
+            }
+        }
+        item {
+            HeroCard(AppTheme.extended.dossierStart, AppTheme.extended.dossierEnd, onClick = onFullDossier, contentPadding = PaddingValues(Spacing.md)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.MilitaryTech, null, tint = Color(0xFFFFD166))
+                    Spacer(Modifier.width(Spacing.sm))
+                    Column(Modifier.weight(1f)) {
+                        Text("Attempt a full dossier", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        Text("TAT · WAT · SRT · SDT back to back", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color.White)
+                }
             }
         }
         item { SectionHeader("Get expert feedback") }
-        item {
-            ServiceCard(
-                title = "1-on-1 Mock Interview",
-                subtitle = "Live interview with a recommended candidate, with detailed feedback.",
-                price = "₹599",
-                icon = Icons.Rounded.RecordVoiceOver,
-                onClick = onMockInterview,
-            )
-        }
-        item {
-            ServiceCard(
-                title = "Psych Dossier Analysis",
-                subtitle = "Upload your TAT/WAT/SRT/SD dossier and get an assessor's review.",
-                price = "₹199",
-                icon = Icons.Rounded.Description,
-                onClick = onDossier,
-            )
-        }
-        if (state.news.isNotEmpty()) {
-            item { SectionHeader("Defence brief", actionLabel = "See all", onAction = onAllNews) }
+        item { ServiceCard("1-on-1 Mock Interview", "A live interview with a recommended candidate, plus detailed feedback.", "₹599", Icons.Rounded.RecordVoiceOver, AppTheme.extended.accents.green, onMockInterview) }
+        item { ServiceCard("Psych Dossier Analysis", "Upload your TAT/WAT/SRT/SD dossier and get an assessor's review.", "₹199", Icons.Rounded.Description, AppTheme.extended.accents.pink, onDossierReview) }
+        if (s.news.isNotEmpty()) {
+            item { SectionHeader("Defence brief") }
             item {
                 AppCard(contentPadding = PaddingValues(vertical = Spacing.xs, horizontal = Spacing.md)) {
-                    state.news.forEachIndexed { i, n ->
-                        NewsRow(n)
-                        if (i != state.news.lastIndex) {
-                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        }
+                    s.news.forEachIndexed { i, n ->
+                        NewsRow(n) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, n.link.toUri())) } }
+                        if (i != s.news.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
         }
         item { Spacer(Modifier.height(Spacing.lg)) }
     }
+
+    if (editCountdown) CountdownDialog(s, onDismiss = { editCountdown = false }, onSave = { l, d -> vm.saveCountdown(l, d); editCountdown = false }, onClear = { vm.clearCountdown(); editCountdown = false })
 }
 
 @Composable
-private fun Greeting(state: HomeUiState) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = Spacing.xs)) {
-        Column(Modifier.weight(1f)) {
-            Text(state.greeting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(state.firstName, style = MaterialTheme.typography.headlineMedium)
-        }
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(state.firstName.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        }
-    }
-}
-
-@Composable
-private fun CountdownCard(countdown: HomeUiState.Countdown?, onEdit: () -> Unit) {
-    if (countdown == null) {
+private fun CountdownCard(s: HomeUi, onEdit: () -> Unit) {
+    val days = s.daysLeft
+    if (s.countdown == null || days == null) {
         AppCard(onClick = onEdit) {
-            Text("Set your SSB date", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Add your reporting or exam date to get a countdown on Home and on your home-screen widget.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(Icons.Rounded.CalendarMonth, tint = AppTheme.extended.accents.blue.color, container = AppTheme.extended.accents.blue.container)
+                Spacer(Modifier.width(Spacing.sm))
+                Column(Modifier.weight(1f)) {
+                    Text("Set your SSB date", style = MaterialTheme.typography.titleMedium)
+                    Text("Get a countdown here and on your home screen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         return
     }
-    val onAccent = MaterialTheme.colorScheme.onPrimary
-    AppCard(containerColor = MaterialTheme.colorScheme.primary, border = false, onClick = onEdit, contentPadding = PaddingValues(Spacing.lg)) {
+    HeroCard(AppTheme.extended.heroStart, AppTheme.extended.heroEnd, onClick = onEdit) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text(countdown.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = onAccent.copy(alpha = 0.8f))
+                Text(s.countdown.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
                 Spacer(Modifier.height(Spacing.xs))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${countdown.daysLeft}", style = MaterialTheme.typography.displayMedium, color = onAccent)
-                    Spacer(Modifier.width(Spacing.xs))
-                    Text(if (countdown.daysLeft == 1) "day to go" else "days to go", style = MaterialTheme.typography.titleMedium, color = onAccent, modifier = Modifier.padding(bottom = 6.dp))
+                when {
+                    days > 0 -> Row(verticalAlignment = Alignment.Bottom) {
+                        Text("$days", style = MaterialTheme.typography.displayMedium, color = Color.White)
+                        Spacer(Modifier.width(Spacing.xs))
+                        Text(if (days == 1L) "day to go" else "days to go", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(bottom = 6.dp))
+                    }
+                    days == 0L -> Text("It's today. Jai Hind! 🇮🇳", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                    else -> Text("Done — set your next date", style = MaterialTheme.typography.headlineSmall, color = Color.White)
                 }
-                Text(countdown.dateText, style = MaterialTheme.typography.bodySmall, color = onAccent.copy(alpha = 0.8f))
+                Text(s.dateText, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit date", tint = onAccent) }
+            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit date", tint = Color.White) }
         }
     }
 }
 
 @Composable
-private fun ResumeCard(item: HomeUiState.ResumeItem, onResume: () -> Unit) {
+private fun UpNextCard(next: UpNext, onStart: () -> Unit) {
+    val a = next.test.accent()
     AppCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Rounded.Image)
+            IconBadge(next.test.icon, tint = a.color, container = a.container)
             Spacer(Modifier.width(Spacing.sm))
             Column(Modifier.weight(1f)) {
-                Text("Continue practice", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(item.title, style = MaterialTheme.typography.titleMedium)
-                Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Up next", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${next.test.code} · Set ${next.set}", style = MaterialTheme.typography.titleMedium)
+                Text(next.test.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Spacer(Modifier.height(Spacing.sm))
-        LinearProgressIndicator(
-            progress = { item.progress },
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            drawStopIndicator = {},
-        )
         Spacer(Modifier.height(Spacing.md))
-        PrimaryButton("Resume", onResume, leadingIcon = Icons.Rounded.PlayArrow)
+        PrimaryButton("Start ${next.test.code}", onStart, leadingIcon = Icons.AutoMirrored.Rounded.ArrowForward)
     }
 }
 
 @Composable
-private fun QuickTile(title: String, subtitle: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    AppCard(modifier = modifier, onClick = onClick) {
-        IconBadge(icon, size = 36.dp)
+private fun QuickTile(title: String, subtitle: String, icon: ImageVector, accent: Accent, modifier: Modifier, onClick: () -> Unit) {
+    AppCard(modifier = modifier, onClick = onClick, containerColor = accent.container, border = false) {
+        IconBadge(icon, tint = accent.color, container = MaterialTheme.colorScheme.surface, size = 36.dp)
         Spacer(Modifier.height(Spacing.sm))
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = accent.color)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun ServiceCard(title: String, subtitle: String, price: String, icon: ImageVector, onClick: () -> Unit) {
+private fun ServiceCard(title: String, subtitle: String, price: String, icon: ImageVector, accent: Accent, onClick: () -> Unit) {
     AppCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
-            IconBadge(icon, tint = AppTheme.extended.success, container = AppTheme.extended.successContainer)
+            IconBadge(icon, tint = accent.color, container = accent.container)
             Spacer(Modifier.width(Spacing.sm))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -257,9 +239,9 @@ private fun ServiceCard(title: String, subtitle: String, price: String, icon: Im
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(Spacing.xs))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Verified, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.Verified, null, tint = accent.color, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("2x Recommended · AFSB", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("2x Recommended · AFSB", style = MaterialTheme.typography.labelMedium, color = accent.color)
                 }
             }
         }
@@ -267,13 +249,49 @@ private fun ServiceCard(title: String, subtitle: String, price: String, icon: Im
 }
 
 @Composable
-private fun NewsRow(n: HomeUiState.NewsHeadline) {
-    Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Rounded.Newspaper, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp).padding(top = 2.dp))
+private fun NewsRow(n: NewsHeadline, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Spacing.sm),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(Icons.Rounded.Newspaper, null, tint = AppTheme.extended.accents.sky.color, modifier = Modifier.size(18.dp).padding(top = 2.dp))
         Spacer(Modifier.width(Spacing.sm))
         Column {
             Text(n.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${n.source} · ${n.time}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(listOf(n.source, n.time).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CountdownDialog(s: HomeUi, onDismiss: () -> Unit, onSave: (String, Long) -> Unit, onClear: () -> Unit) {
+    var label by rememberSaveable { mutableStateOf(s.countdown?.label ?: "") }
+    val todayUtc = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val picker = rememberDatePickerState(
+        initialSelectedDateMillis = s.countdown?.let { LocalDate.ofEpochDay(it.epochDay).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() },
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayUtc
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(enabled = picker.selectedDateMillis != null, onClick = {
+                val day = Instant.ofEpochMilli(picker.selectedDateMillis!!).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+                onSave(label, day)
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            Row {
+                if (s.countdown != null) TextButton(onClick = onClear) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        },
+    ) {
+        Column {
+            AppTextField(label, { label = it.take(40) }, "What's the date for?", placeholder = "e.g. NDA SSB · Allahabad", modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm))
+            DatePicker(state = picker, showModeToggle = false, title = null, headline = null)
         }
     }
 }

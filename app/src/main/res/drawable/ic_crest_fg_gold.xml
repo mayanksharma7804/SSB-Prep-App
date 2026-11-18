@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SSB Prep crest (gold): IAF eagle (head + spread wings), Army crossed swords, Navy anchor,
+  and a "+" cut into the central medallion (which doubles as the anchor's ring).
+  Drawn inside the 66dp adaptive-icon safe zone of a 108dp canvas.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Wings (behind medallion) -->
+    <path android:fillColor="#E9C46A"
+        android:pathData="M44,47 C37,42.5 30,41 24,42 C29,45 34,47.5 43.5,51 Z M43.5,52.5 C37,50 31,50 26,51.5 C30.5,54 35,55.5 43.5,56.5 Z M44,58 C39,57.5 34.5,58.5 30,60.5 C34.5,62 39,62 45,60.5 Z" />
+    <path android:fillColor="#E9C46A"
+        android:pathData="M64,47 C71,42.5 78,41 84,42 C79,45 74,47.5 64.5,51 Z M64.5,52.5 C71,50 77,50 82,51.5 C77.5,54 73,55.5 64.5,56.5 Z M64,58 C69,57.5 73.5,58.5 78,60.5 C73.5,62 69,62 63,60.5 Z" />
+
+    <!-- Crossed swords: blades split around the medallion so the "+" stays clean -->
+    <path android:strokeColor="#E9C46A" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M61.7,41.8 L70,32 M46.3,41.8 L38,32" />
+    <path android:strokeColor="#E9C46A" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M36,72 L46.1,60 M72,72 L61.9,60" />
+    <!-- crossguards -->
+    <path android:strokeColor="#E9C46A" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M36.2,65.6 L42.3,70.8 M71.8,65.6 L65.7,70.8" />
+    <!-- pommels -->
+    <path android:fillColor="#E9C46A"
+        android:pathData="M34.7,73.5 m-1.9,0 a1.9,1.9 0,1 0,3.8 0 a1.9,1.9 0,1 0,-3.8 0 M73.3,73.5 m-1.9,0 a1.9,1.9 0,1 0,3.8 0 a1.9,1.9 0,1 0,-3.8 0" />
+
+    <!-- Anchor: shank, stock, arms, flukes -->
+    <path android:strokeColor="#E9C46A" android:strokeWidth="3.2" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M54,63 L54,79.5" />
+    <path android:strokeColor="#E9C46A" android:strokeWidth="2.6" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M49.5,67 L58.5,67" />
+    <path android:strokeColor="#E9C46A" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M47,72.5 Q48.6,80.5 54,80.5 Q59.4,80.5 61,72.5" />
+    <path android:fillColor="#E9C46A"
+        android:pathData="M44.8,74.6 L46.6,69.8 L49.8,73.4 Z M63.2,74.6 L61.4,69.8 L58.2,73.4 Z" />
+
+    <!-- Eagle head with eye cut-out -->
+    <path android:fillColor="#E9C46A" android:fillType="evenOdd"
+        android:pathData="M50,42.5 C49.2,38.6 50,35.2 52.6,33.3 C54.9,31.7 58.4,32 60.6,33.7 C62.2,34.9 63.3,36.6 63.6,38.9 C62.7,38.2 61.6,37.9 60.6,38.1 C60.2,39.9 58.9,41.5 57.6,42.5 Z M57.4,35.6 m-1,0 a1,1 0,1 0,2 0 a1,1 0,1 0,-2 0" />
+
+    <!-- Medallion with "+" cut out -->
+    <path android:fillColor="#E9C46A" android:fillType="evenOdd"
+        android:pathData="M43.5,52 a10.5,10.5 0,1 0,21 0 a10.5,10.5 0,1 0,-21 0 Z M52.3,45.5 L55.7,45.5 L55.7,50.3 L60.5,50.3 L60.5,53.7 L55.7,53.7 L55.7,58.5 L52.3,58.5 L52.3,53.7 L47.5,53.7 L47.5,50.3 L52.3,50.3 Z" />
+</vector>
+

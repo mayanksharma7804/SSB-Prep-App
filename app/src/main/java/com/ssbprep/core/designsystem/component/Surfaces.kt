@@ -63,6 +63,42 @@ fun AppCard(
     }
 }
 
+/** Gradient hero card (countdown, full dossier). Content colour is white. */
+@Composable
+fun HeroCard(
+    start: Color,
+    end: Color,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(Spacing.lg),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = MaterialTheme.shapes.large
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(start, end)))
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+    ) {
+        // Soft decorative circles for depth.
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            drawCircle(Color.White.copy(alpha = 0.08f), radius = size.height * 0.9f, center = androidx.compose.ui.geometry.Offset(size.width * 1.02f, -size.height * 0.15f))
+            drawCircle(Color.White.copy(alpha = 0.06f), radius = size.height * 0.55f, center = androidx.compose.ui.geometry.Offset(size.width * 0.82f, size.height * 1.1f))
+        }
+        Column(Modifier.padding(contentPadding)) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                content()
+            }
+        }
+    }
+}
+
+/** Badge coloured from the category palette. */
+@Composable
+fun AccentBadge(icon: ImageVector, accent: com.ssbprep.core.designsystem.theme.Accent, modifier: Modifier = Modifier, size: Dp = 40.dp) =
+    IconBadge(icon, modifier, tint = accent.color, container = accent.container, size = size)
+
 /** Rounded-square tinted icon used to label cards and rows. */
 @Composable
 fun IconBadge(
@@ -90,8 +126,9 @@ fun ListRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
-    iconContainer: Color = MaterialTheme.colorScheme.primaryContainer,
+    accent: com.ssbprep.core.designsystem.theme.Accent? = null,
+    iconTint: Color = accent?.color ?: MaterialTheme.colorScheme.primary,
+    iconContainer: Color = accent?.container ?: MaterialTheme.colorScheme.primaryContainer,
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = { if (onClick != null) Chevron() },
 ) {
@@ -174,10 +211,10 @@ fun Tag(text: String, modifier: Modifier = Modifier, tone: TagTone = TagTone.Neu
 
 /** Compact metric: big number + caption. */
 @Composable
-fun StatTile(value: String, label: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+fun StatTile(value: String, label: String, modifier: Modifier = Modifier, icon: ImageVector? = null, tint: Color = MaterialTheme.colorScheme.primary) {
     AppCard(modifier = modifier, contentPadding = PaddingValues(Spacing.md)) {
         if (icon != null) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(Spacing.xs))
         }
         Text(value, style = MaterialTheme.typography.headlineSmall)
