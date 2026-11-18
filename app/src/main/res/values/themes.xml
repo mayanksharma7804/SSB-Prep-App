@@ -1,27 +1,19 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.SSBPrep" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <item name="colorPrimary">@color/primary_blue</item>
-        <item name="android:statusBarColor">@color/bg_dark</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
-        <item name="android:windowBackground">@color/bg_dark</item>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_bg">#FFFFFF</color>
+    <color name="window_bg">#F7F8FA</color>
+    <color name="brand">#2563EB</color>
+    <color name="icon_bg">#2563EB</color>
 
-        <!-- Dialog Themes -->
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.MaterialAlertDialog</item>
+    <style name="Theme.SSBPrep" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <style name="ThemeOverlay.App.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/card_dark</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorPrimary">@color/primary_blue</item>
-    </style>
-
-    <!-- Calendar Style -->
-    <style name="CustomCalendar" parent="android:Widget.CalendarView">
-        <item name="android:focusedMonthDateColor">@color/primary_blue</item>
-        <item name="android:unfocusedMonthDateColor">@color/text_tertiary</item>
-        <item name="android:selectedWeekBackgroundColor">@color/card_dark</item>
-        <item name="android:weekSeparatorLineColor">@android:color/transparent</item>
+    <style name="Theme.SSBPrep.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.SSBPrep</item>
     </style>
 </resources>
