@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// SSB Prep — Firestore security rules.
+// Principle: the client can never grant itself anything. Entitlements, payments, purchases,
+// bookings, dossiers and slots are written ONLY by Cloud Functions (Admin SDK bypasses rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isUser(uid) { return signedIn() && request.auth.uid == uid; }
+    function role() { return signedIn() ? request.auth.token.get('role', '') : ''; }
+    function isAdmin() { return role() == 'admin'; }
+    function isAssessorFor(aid) {
+      return role() == 'assessor' && request.auth.token.get('assessorId', '') == aid;
+    }
+    function staffFor(aid) { return isAdmin() || isAssessorFor(aid); }
+
+    function optString(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
+    function optIntIn(d, k, lo, hi) { return !(k in d) || (d[k] is int && d[k] >= lo && d[k] <= hi); }
+
+    // ---- User profile: owner may write only these fields, with type/range checks ----
+    match /users/{uid} {
+      function validProfile() {
+        let d = request.resource.data;
+        return d.keys().hasOnly([
+            'name', 'entryType', 'ssbLabel', 'ssbDateEpochDay', 'heightCm', 'weightKg',
+            'education', 'educationStatus', 'ssbAttempts', 'onboarded', 'updatedAt'])
+          && optString(d, 'name', 60)
+          && optString(d, 'entryType', 40)
+          && optString(d, 'ssbLabel', 60)
+          && optIntIn(d, 'ssbDateEpochDay', 0, 100000)
+          && optIntIn(d, 'heightCm', 120, 230)
+          && optIntIn(d, 'weightKg', 30, 200)
+          && optString(d, 'education', 40)
+          && optString(d, 'educationStatus', 40)
+          && optIntIn(d, 'ssbAttempts', 0, 30)
+          && (!('onboarded' in d) || d.onboarded is bool)
+          && (!('updatedAt' in d) || d.updatedAt == request.time);
+      }
+
+      allow read: if isUser(uid);
+      allow create, update: if isUser(uid) && validProfile();
+      allow delete: if false; // account deletion goes through the deleteAccount function
+
+      // Credits & unlocked sets — written only by Functions.
+      match /private/{doc} {
+        allow read: if isUser(uid);
+        allow write: if false;
+      }
+
+      // FCM device tokens (doc id = token).
+      match /tokens/{token} {
+        allow read: if false;
+        allow create, update: if isUser(uid)
+          && token.size() < 400
+          && request.resource.data.keys().hasOnly(['createdAt', 'platform'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isUser(uid);
+      }
+    }
+
+    // ---- Assessors: public profile readable; contact details never exposed ----
+    match /assessors/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /assessors_private/{id} {
+      allow read, write: if false;
+    }
+
+    // ---- Slot availability: no personal data in these docs ----
+    match /slots/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // ---- Bookings & dossiers: owner or the assigned assessor/admin may read ----
+    match /bookings/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || staffFor(resource.data.assessorId));
+      allow write: if false;
+    }
+    match /dossiers/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || staffFor(resource.data.assessorId));
+      allow write: if false;
+    }
+
+    // ---- Payment ledgers ----
+    match /orders/{id} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+    match /payments/{id} {
+      allow read, write: if false;
+    }
+    match /purchases/{id} {
+      allow read, write: if false;
+    }
+
+    // ---- Public read-only data ----
+    match /news_cache/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /config/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}

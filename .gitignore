@@ -36,3 +36,6 @@ pubsub-debug.log*
 # Node (functions)
 node_modules/
 functions/lib/
+
+# Paid practice content — uploaded to Firebase Storage, never bundled or committed
+content-private/

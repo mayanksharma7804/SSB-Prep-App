@@ -1,0 +1,17 @@
+[
+  {
+    "id": "example-assessor",
+    "name": "Assessor Name",
+    "credential": "2x Recommended · AFSB",
+    "bio": "Short introduction shown to candidates.",
+    "photoUrl": null,
+    "services": ["MOCK_INTERVIEW", "DOSSIER_ANALYSIS"],
+    "slots": ["21:00", "22:15"],
+    "days": [1, 2, 3, 4, 5],
+    "active": true,
+    "order": 1,
+    "private": {
+      "email": "assessor@example.com"
+    }
+  }
+]
