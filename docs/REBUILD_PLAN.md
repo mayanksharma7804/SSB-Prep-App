@@ -60,6 +60,48 @@ Milestone 0, in order, committing after each milestone and pausing at each ⏸ c
    30 min) → SDT briefing (5 headings) → SDT (15 min timer) → **celebration** (confetti + 🎉) → done.
    Idea to offer: turn the completed dossier into a PDF and send it for the ₹199 analysis in one tap.
 
+## 2d. BACKEND PIVOT — Firebase Spark (free) only (decided 2026-11-18, overrides §5 where they conflict)
+
+Owner will **not** use Blaze. On Spark: no Cloud Functions, no Secret Manager, **no Cloud Storage**
+(Blaze-only since 3 Feb 2026). Available: Auth, Firestore + rules, App Check, Hosting.
+
+**New architecture:**
+- **Mini-server = Cloudflare Worker (free plan, no card)** in `server/worker/` (TypeScript, Wrangler).
+  Talks to Firestore via REST using a Google service account (JWT signed with WebCrypto).
+  Secrets via `wrangler secret put` (hidden prompt): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+  `RAZORPAY_WEBHOOK_SECRET`, `GCP_SERVICE_ACCOUNT_JSON`. Verifies Firebase ID token + App Check token
+  on every request. Port logic from `functions/src` (payments, billing, bookings) — keep functions/
+  dormant for a future Blaze upgrade.
+- **₹50 set unlocks**: Play Billing → app sends token to Worker `/verifyPlayPurchase` → Worker checks
+  Play Developer API (service account invited in Play Console) → writes `unlockedSets` to
+  `users/{uid}/private/entitlements`. RTDN refunds: optional later (Pub/Sub push needs Blaze — use a
+  periodic "voided purchases" check from the Worker's cron trigger instead).
+- **₹599 / ₹199 services**: Worker `/createOrder` (server price) → Razorpay Checkout in app → Worker
+  `/confirmPayment` (HMAC verify + fetch payment) + `/razorpayWebhook` (raw-body HMAC) → marks the
+  booking/dossier request **paid** in Firestore. Fully automatic (owner chose automation).
+- **No file uploads / no email.** After payment is verified, the Worker writes the assessor's
+  **Telegram handle** into the paid booking/dossier doc; the app shows it with instructions:
+  - Mock interview: "Send your PIQ and confirm your slot on Telegram: @handle (Booking ID …)".
+  - Dossier analysis: "Send your psych dossier PDF named `Name_Psych_Dossier.pdf` to @handle (Ref …)".
+  Telegram handle lives only in `assessors_private/{id}` (Worker-readable) and the gitignored seed
+  file — **never in the APK or public docs**, and never shown before payment. Launch assessor's handle
+  is in private memory.
+- **Slots**: client-side Firestore transaction + rules (slot doc create-only-if-absent, one active
+  request per user, booking status `awaiting_payment` → Worker sets `paid`); unpaid holds auto-expire
+  after 15 min (Worker cron releases them).
+- **Avatar**: Google photo, or custom photo stored as a small (≤64 KB) JPEG in Firestore
+  `users/{uid}/private/avatar`. **Paid TAT images (sets 3–6)**: base64 docs in Firestore
+  `practice/{set}/...`, readable only if `{set}` is in the user's entitlements (rules). WAT/SRT paid
+  sets likewise as Firestore docs.
+- **News**: app fetches Google News RSS directly. **Account deletion**: client-side (recent login).
+- **Notifications**: in-app status only at launch (FCM sending would need the Worker; later).
+- Razorpay key **secret was pasted in chat** → owner should regenerate it, then enter the new one only
+  via `wrangler secret put`.
+
+**Owner tasks for this pivot:** free Cloudflare account · create a Google Cloud service account for
+project ssb-prep-app (Firestore access) + invite it in Play Console · regenerate Razorpay secret ·
+Razorpay webhook → Worker URL.
+
 ## 2c. STATUS (end of session 2026-11-18) — resume from here on "start"
 
 **Done (branch `rebuild`, pushed):** M0 · M1 · M2 backend (functions, rules + 21 tests) · login/
@@ -68,15 +110,20 @@ crest logo · Practice engine (TAT/WAT/SRT/SDT, timed/normal, paper/typed, pause
 flow with briefings, total time (1 h 54 min) and celebration · Play Billing unlock-next-set + server
 verification · history & review · 6 SRT sets · Learn (M3) with search + OLQ self-assessment.
 
-**Remaining, in order:**
+**Remaining, in order (Spark pivot — see §2d):**
 1. Install latest build on Pixel (ask if phone is free) → verify Learn screens + dossier WAT→SRT→SDT→🎉
    with Debug "Fast timers 20×".
-2. **M5 services UI**: assessor picker (reads `assessors/`), Mock Interview flow (details → PIQ upload
-   → pick 9:00/10:15 PM slot from `slots/` → Razorpay via `createOrder`/`confirmPayment` → `bookSlot`),
-   Dossier Analysis flow (pick assessor → upload PDF → pay → `submitDossier`), "My services" screen
-   (bookings + dossier status/feedback), Razorpay `PaymentResultWithDataListener` in MainActivity.
-3. **Assessor panel** (staff claim): bookings list → confirm with Meet link / complete / cancel
-   (`assessorUpdateBooking`); dossiers list → open PDF → upload feedback (`completeDossier`).
+2. **Rework for Spark**: remove Storage usage from the app (avatar → Firestore thumbnail; paid
+   content → Firestore docs), client-side account deletion, direct RSS news; rewrite
+   firestore.rules for client-side slots/booking requests + practice content gating; re-run rules tests.
+3. **Cloudflare Worker** (`server/worker/`): auth + App Check verification, Firestore REST client,
+   `/verifyPlayPurchase`, `/createOrder`, `/confirmPayment`, `/razorpayWebhook`, cron (release
+   expired slot holds, voided-purchase check); unit tests; deploy guide in OWNER_SETUP.md.
+4. **M5 services UI**: assessor picker, Mock Interview (pick slot 9:00/10:15 PM → pay → shows
+   Telegram handle + booking ID), Dossier Analysis (pay → shows Telegram handle + file-naming
+   instructions), "My services" list, Razorpay `PaymentResultWithDataListener` in MainActivity.
+5. **Assessor panel** (staff claim): bookings/dossier requests list → mark completed / cancel /
+   add meeting note (rules allow only assigned assessor to change status fields).
 4. **Physicals & education** profile screen (users/{uid} allow-listed fields).
 5. **FCM** push (PushService, token registration, notification channels, POST_NOTIFICATIONS ask) +
    optional daily practice reminder (WorkManager + Hilt worker init).
@@ -86,8 +133,9 @@ verification · history & review · 6 SRT sets · Learn (M3) with search + OLQ s
    check, accessibility pass, store listing assets, signed AAB, closed testing.
 
 **Waiting on owner:** logo colourway (1 tri-service / 2 blue / 3 navy+gold) · public support
-email (`SUPPORT_EMAIL` in ProfileScreen.kt is blank) · `docs/OWNER_SETUP.md` steps (Blaze, secrets,
-deploy, Razorpay webhook, Play products) before payments can be tested end-to-end.
+email (`SUPPORT_EMAIL` in ProfileScreen.kt is blank) · Spark-pivot owner tasks in §2d (Cloudflare
+account, service account, regenerated Razorpay secret, Play products). OWNER_SETUP.md must be
+rewritten for the Spark + Worker setup (Blaze steps no longer apply).
 
 ## 2b. Still open (ask when relevant, defaults apply otherwise)
 - Dossier turnaround time + feedback delivery (default: assessor uploads a feedback PDF in the
