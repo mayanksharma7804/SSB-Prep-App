@@ -30,6 +30,10 @@ import com.ssbprep.feature.common.ComingSoonScreen
 import com.ssbprep.feature.gallery.DesignGalleryScreen
 import com.ssbprep.feature.home.HomeScreen
 import com.ssbprep.feature.learn.LearnScreen
+import com.ssbprep.feature.learn.LearnSearchScreen
+import com.ssbprep.feature.learn.OlqAssessmentScreen
+import com.ssbprep.feature.learn.SectionScreen
+import com.ssbprep.feature.learn.TopicScreen
 import com.ssbprep.feature.practice.DossierSetupScreen
 import com.ssbprep.feature.practice.HistoryScreen
 import com.ssbprep.feature.practice.PracticeScreen
@@ -104,9 +108,27 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             }
             composable<LearnRoute> {
                 LearnScreen(
-                    onOpen = { navController.navigate(ComingSoonRoute("Learn")) },
-                    onSearch = { navController.navigate(ComingSoonRoute("Search")) },
+                    onOpen = { navController.navigate(LearnSectionRoute(it)) },
+                    onSearch = { navController.navigate(LearnSearchRoute) },
                 )
+            }
+            composable<LearnSectionRoute> { entry ->
+                val r = entry.toRoute<LearnSectionRoute>()
+                SectionScreen(
+                    sectionId = r.sectionId,
+                    onBack = { navController.popBackStack() },
+                    onTopic = { navController.navigate(LearnTopicRoute(r.sectionId, it)) },
+                    onPractice = ::openTest,
+                    onOlqAssessment = { navController.navigate(OlqAssessmentRoute) },
+                )
+            }
+            composable<LearnTopicRoute> { entry ->
+                val r = entry.toRoute<LearnTopicRoute>()
+                TopicScreen(r.sectionId, r.topicId, onBack = { navController.popBackStack() }, onPractice = ::openTest, onOlqAssessment = { navController.navigate(OlqAssessmentRoute) })
+            }
+            composable<OlqAssessmentRoute> { OlqAssessmentScreen(onBack = { navController.popBackStack() }) }
+            composable<LearnSearchRoute> {
+                LearnSearchScreen(onBack = { navController.popBackStack() }, onOpen = { s, t -> navController.navigate(LearnTopicRoute(s, t)) })
             }
             composable<ProfileRoute> {
                 ProfileScreen(

@@ -27,6 +27,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class ReviewRoute(val attemptIds: String)
 @Serializable data object HistoryRoute
 
+// Learn
+@Serializable data class LearnSectionRoute(val sectionId: String)
+@Serializable data class LearnTopicRoute(val sectionId: String, val topicId: String)
+@Serializable data object LearnSearchRoute
+@Serializable data object OlqAssessmentRoute
+
 // Other
 @Serializable data object DesignGalleryRoute
 @Serializable data class ComingSoonRoute(val title: String)
