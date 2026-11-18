@@ -60,6 +60,35 @@ Milestone 0, in order, committing after each milestone and pausing at each ⏸ c
    30 min) → SDT briefing (5 headings) → SDT (15 min timer) → **celebration** (confetti + 🎉) → done.
    Idea to offer: turn the completed dossier into a PDF and send it for the ₹199 analysis in one tap.
 
+## 2c. STATUS (end of session 2026-11-18) — resume from here on "start"
+
+**Done (branch `rebuild`, pushed):** M0 · M1 · M2 backend (functions, rules + 21 tests) · login/
+register (Google + email, verify, reset) · avatar + photo upload · colour palette · tri-service
+crest logo · Practice engine (TAT/WAT/SRT/SDT, timed/normal, paper/typed, pause/exit) · full dossier
+flow with briefings, total time (1 h 54 min) and celebration · Play Billing unlock-next-set + server
+verification · history & review · 6 SRT sets · Learn (M3) with search + OLQ self-assessment.
+
+**Remaining, in order:**
+1. Install latest build on Pixel (ask if phone is free) → verify Learn screens + dossier WAT→SRT→SDT→🎉
+   with Debug "Fast timers 20×".
+2. **M5 services UI**: assessor picker (reads `assessors/`), Mock Interview flow (details → PIQ upload
+   → pick 9:00/10:15 PM slot from `slots/` → Razorpay via `createOrder`/`confirmPayment` → `bookSlot`),
+   Dossier Analysis flow (pick assessor → upload PDF → pay → `submitDossier`), "My services" screen
+   (bookings + dossier status/feedback), Razorpay `PaymentResultWithDataListener` in MainActivity.
+3. **Assessor panel** (staff claim): bookings list → confirm with Meet link / complete / cancel
+   (`assessorUpdateBooking`); dossiers list → open PDF → upload feedback (`completeDossier`).
+4. **Physicals & education** profile screen (users/{uid} allow-listed fields).
+5. **FCM** push (PushService, token registration, notification channels, POST_NOTIFICATIONS ask) +
+   optional daily practice reminder (WorkManager + Hilt worker init).
+6. **Glance countdown widget** + "pin widget" from Home countdown.
+7. Privacy policy / terms / account-deletion web pages in `hosting/` (Firebase Hosting).
+8. M7: release build check (R8), unit tests for timers/entitlements, GitHub Actions CI, Crashlytics
+   check, accessibility pass, store listing assets, signed AAB, closed testing.
+
+**Waiting on owner:** logo colourway (1 tri-service / 2 blue / 3 navy+gold) · public support
+email (`SUPPORT_EMAIL` in ProfileScreen.kt is blank) · `docs/OWNER_SETUP.md` steps (Blaze, secrets,
+deploy, Razorpay webhook, Play products) before payments can be tested end-to-end.
+
 ## 2b. Still open (ask when relevant, defaults apply otherwise)
 - Dossier turnaround time + feedback delivery (default: assessor uploads a feedback PDF in the
   assessor panel → candidate notified, views it in "My Services").
