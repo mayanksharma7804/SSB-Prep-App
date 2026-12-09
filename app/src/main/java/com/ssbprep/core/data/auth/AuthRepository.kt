@@ -129,8 +129,13 @@ class AuthRepository @Inject constructor(
         bump()
     }
 
-    suspend fun updatePhotoUrl(url: String) = guard {
-        auth.currentUser?.updateProfile(UserProfileChangeRequest.Builder().setPhotoUri(android.net.Uri.parse(url)).build())?.await()
+    /**
+     * Permanently deletes the Firebase Auth account. Needs a recent sign-in: throws
+     * [FirebaseAuthRecentLoginRequiredException] otherwise.
+     */
+    suspend fun deleteUser() {
+        auth.currentUser?.delete()?.await()
+        runCatching { credentialManager.clearCredentialState(ClearCredentialStateRequest()) }
         bump()
     }
 

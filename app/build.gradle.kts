@@ -27,6 +27,10 @@ android {
         versionCode = 2
         versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Base URL of the Cloudflare Worker (server/worker). Not a secret; set ssbprep.workerUrl in
+        // gradle.properties once the Worker is deployed. Empty → paid services show "not available yet".
+        val workerUrl = (project.findProperty("ssbprep.workerUrl") as String?).orEmpty()
+        buildConfigField("String", "WORKER_URL", "\"$workerUrl\"")
     }
 
     signingConfigs {
@@ -102,8 +106,6 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
-    implementation(libs.firebase.storage)
-    implementation(libs.firebase.functions)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)

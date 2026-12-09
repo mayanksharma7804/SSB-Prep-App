@@ -13,8 +13,8 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.functions.FirebaseFunctions
 import com.ssbprep.core.di.AppScope
+import com.ssbprep.core.network.ApiClient
 import com.ssbprep.core.model.Catalog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +24,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.tasks.await
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonObject
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,13 +40,13 @@ sealed interface PurchaseEvent {
 
 /**
  * Google Play Billing for practice-set unlocks. The app never unlocks anything itself:
- * every purchase token is sent to the verifyPlayPurchase function, which checks it with Google,
+ * every purchase token is sent to the server (/verifyPlayPurchase), which checks it with Google,
  * binds it to this account, acknowledges it and writes the entitlement.
  */
 @Singleton
 class BillingRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val functions: FirebaseFunctions,
+    private val api: ApiClient,
     private val auth: FirebaseAuth,
     @param:AppScope private val scope: CoroutineScope,
 ) : PurchasesUpdatedListener {
@@ -150,9 +151,10 @@ class BillingRepository @Inject constructor(
             Purchase.PurchaseState.PURCHASED -> purchase.products.forEach { productId ->
                 val set = Catalog.setForProductId(productId) ?: return@forEach
                 try {
-                    functions.getHttpsCallable("verifyPlayPurchase")
-                        .call(mapOf("productId" to productId, "purchaseToken" to purchase.purchaseToken))
-                        .await()
+                    api.post(
+                        "/verifyPlayPurchase",
+                        JsonObject(mapOf("productId" to JsonPrimitive(productId), "purchaseToken" to JsonPrimitive(purchase.purchaseToken))),
+                    )
                     if (!quiet) _events.emit(PurchaseEvent.Unlocked(set))
                 } catch (e: Exception) {
                     if (!quiet) _events.emit(PurchaseEvent.Failed("Payment received, but we couldn't confirm it yet. It will unlock automatically — or tap Restore purchases."))
@@ -163,7 +165,7 @@ class BillingRepository @Inject constructor(
     }
 
     companion object {
-        /** Must match functions/src/billing.ts accountIdFor(). */
+        /** Must match server/worker/src/billing.ts accountIdFor(). */
         fun accountIdFor(uid: String): String =
             MessageDigest.getInstance("SHA-256").digest(uid.toByteArray()).joinToString("") { "%02x".format(it) }.take(64)
     }

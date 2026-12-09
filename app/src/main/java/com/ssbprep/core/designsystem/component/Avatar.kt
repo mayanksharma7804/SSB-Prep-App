@@ -21,15 +21,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 
-/** Profile photo (Google photo or uploaded avatar); falls back to the initial on a tinted circle. */
+/**
+ * Profile photo; falls back to the initial on a tinted circle.
+ * [photo] is the uploaded avatar (JPEG bytes) or the Google photo URL, or null.
+ */
 @Composable
-fun Avatar(photoUrl: String?, initial: String, modifier: Modifier = Modifier, size: Dp = 44.dp) {
-    var failed by remember(photoUrl) { mutableStateOf(false) }
+fun Avatar(photo: Any?, initial: String, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+    val model = photo.takeUnless { it == null || (it is String && it.isBlank()) }
+    var failed by remember(model) { mutableStateOf(false) }
     Box(
         modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        if (photoUrl.isNullOrBlank() || failed) {
+        if (model == null || failed) {
             Text(
                 initial,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = (size.value * 0.4f).sp),
@@ -37,7 +41,7 @@ fun Avatar(photoUrl: String?, initial: String, modifier: Modifier = Modifier, si
             )
         } else {
             AsyncImage(
-                model = photoUrl,
+                model = model,
                 contentDescription = "Profile photo",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

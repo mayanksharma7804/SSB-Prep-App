@@ -9,8 +9,6 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.functions.FirebaseFunctions
-import com.google.firebase.storage.FirebaseStorage
 import com.ssbprep.core.data.db.AppDatabase
 import com.ssbprep.core.data.db.AttemptDao
 import dagger.Module
@@ -27,16 +25,11 @@ import javax.inject.Singleton
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class AppScope
 
-/** Cloud Functions region — must match functions/src/config.ts REGION. */
-const val FUNCTIONS_REGION = "asia-south1"
-
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
     @Provides @Singleton fun auth(): FirebaseAuth = FirebaseAuth.getInstance()
     @Provides @Singleton fun firestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
-    @Provides @Singleton fun storage(): FirebaseStorage = FirebaseStorage.getInstance()
-    @Provides @Singleton fun functions(): FirebaseFunctions = FirebaseFunctions.getInstance(FUNCTIONS_REGION)
     @Provides @Singleton fun credentialManager(@ApplicationContext c: Context): CredentialManager = CredentialManager.create(c)
     @Provides @Singleton fun json(): Json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 

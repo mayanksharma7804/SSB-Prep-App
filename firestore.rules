@@ -1,8 +1,9 @@
 rules_version = '2';
 
-// SSB Prep — Firestore security rules.
+// SSB Prep — Firestore security rules (Firebase Spark plan).
 // Principle: the client can never grant itself anything. Entitlements, payments, purchases,
-// bookings, dossiers and slots are written ONLY by Cloud Functions (Admin SDK bypasses rules).
+// bookings, dossiers and slots are written ONLY by the SSB Prep server (Cloudflare Worker in
+// server/worker, using a service account that bypasses these rules).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -17,6 +18,30 @@ service cloud.firestore {
 
     function optString(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
     function optIntIn(d, k, lo, hi) { return !(k in d) || (d[k] is int && d[k] >= lo && d[k] <= hi); }
+
+    // True if the signed-in user bought practice set {set} (a path segment such as "3").
+    function hasUnlocked(set) {
+      let ent = /databases/$(database)/documents/users/$(request.auth.uid)/private/entitlements;
+      return signedIn() && exists(ent) && int(set) in get(ent).data.get('unlockedSets', []);
+    }
+
+    // Lets a user who is deleting their account remove their name from past service requests.
+    function isRedactionByOwner() {
+      return signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'deletedAt'])
+        && request.resource.data.name == 'Deleted user'
+        && request.resource.data.deletedAt == request.time;
+    }
+
+    // The assigned assessor (or admin) closes a paid request: completed / cancelled + a short note.
+    function isStaffStatusUpdate() {
+      return signedIn() && staffFor(resource.data.assessorId)
+        && resource.data.status == 'paid'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'staffNote', 'updatedAt'])
+        && request.resource.data.status in ['paid', 'completed', 'cancelled']
+        && (!('staffNote' in request.resource.data) || (request.resource.data.staffNote is string && request.resource.data.staffNote.size() <= 500))
+        && request.resource.data.updatedAt == request.time;
+    }
 
     // ---- User profile: owner may write only these fields, with type/range checks ----
     match /users/{uid} {
@@ -40,12 +65,22 @@ service cloud.firestore {
 
       allow read: if isUser(uid);
       allow create, update: if isUser(uid) && validProfile();
-      allow delete: if false; // account deletion goes through the deleteAccount function
+      allow delete: if isUser(uid); // account deletion (client-side, after a recent sign-in)
 
-      // Credits & unlocked sets — written only by Functions.
+      // Credits & unlocked sets — written only by the server.
       match /private/{doc} {
         allow read: if isUser(uid);
         allow write: if false;
+      }
+
+      // Own profile photo: one small JPEG (Spark has no Cloud Storage).
+      match /media/avatar {
+        allow read, delete: if isUser(uid);
+        allow create, update: if isUser(uid)
+          && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 65536
+          && request.resource.data.updatedAt == request.time;
       }
 
       // FCM device tokens (doc id = token).
@@ -75,13 +110,26 @@ service cloud.firestore {
     }
 
     // ---- Bookings & dossiers: owner or the assigned assessor/admin may read ----
+    // Created and marked paid only by the server.
     match /bookings/{id} {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || staffFor(resource.data.assessorId));
-      allow write: if false;
+      allow update: if isRedactionByOwner() || isStaffStatusUpdate();
+      allow create, delete: if false;
     }
     match /dossiers/{id} {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || staffFor(resource.data.assessorId));
+      allow update: if isRedactionByOwner() || isStaffStatusUpdate();
+      allow create, delete: if false;
+    }
+
+    // ---- Paid practice content: readable only once the set is unlocked ----
+    match /practice/{set} {
+      allow read: if isAdmin() || hasUnlocked(set);
       allow write: if false;
+      match /tat/{pic} {
+        allow read: if isAdmin() || hasUnlocked(set);
+        allow write: if false;
+      }
     }
 
     // ---- Payment ledgers ----

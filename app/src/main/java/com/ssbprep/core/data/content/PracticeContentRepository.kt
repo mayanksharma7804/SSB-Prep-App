@@ -2,8 +2,10 @@ package com.ssbprep.core.data.content
 
 import android.annotation.SuppressLint
 import android.content.Context
-import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.StorageException
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.ssbprep.core.model.Catalog
 import com.ssbprep.core.model.TestType
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,13 +27,15 @@ class ContentLockedException : Exception("This set isn't unlocked yet.")
 class ContentUnavailableException(msg: String) : Exception(msg)
 
 /**
- * Practice content. Sets 1–2 ship inside the app. Paid sets are downloaded from Cloud Storage —
- * the storage rules only allow it after the set is unlocked — and cached in private app storage.
+ * Practice content. Sets 1–2 ship inside the app. Paid sets live in Firestore — `practice/{set}`
+ * holds the WAT words and SRT situations, `practice/{set}/tat/{nn}` one picture each — and the
+ * security rules only allow reading a set the user has unlocked. Downloads are cached in private
+ * app storage.
  */
 @Singleton
 class PracticeContentRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val storage: FirebaseStorage,
+    private val db: FirebaseFirestore,
     private val json: Json,
 ) {
     private val memo = mutableMapOf<String, Any>()
@@ -69,7 +73,7 @@ class PracticeContentRepository @Inject constructor(
             context.assets.open("content/${test.code.lowercase()}/set$set.json").bufferedReader().use { it.readText() }
         } else {
             val file = File(context.filesDir, "practice/$set/${test.code.lowercase()}.json")
-            if (!file.exists() || file.length() == 0L) download("practice/$set/${test.code.lowercase()}.json", file)
+            if (!file.exists() || file.length() == 0L) downloadLists(set)
             file.readText()
         }
         val items = json.decodeFromString<List<String>>(text)
@@ -78,35 +82,54 @@ class PracticeContentRepository @Inject constructor(
         items
     }
 
-    private suspend fun downloadTat(set: Int, dir: File): List<File> {
-        val listing = try {
-            storage.reference.child("practice/$set/tat").listAll().await()
-        } catch (e: StorageException) {
-            throw mapStorage(e)
-        }
-        return listing.items.sortedBy { it.name }.map { ref ->
-            val out = File(dir, ref.name)
-            if (!out.exists() || out.length() == 0L) download(ref.path.trimStart('/'), out)
-            out
+    /** Fetches `practice/{set}` and caches its WAT and SRT lists as JSON files. */
+    private suspend fun downloadLists(set: Int) {
+        val snap = fetch { db.document("practice/$set").get(Source.SERVER).await() }
+        if (!snap.exists()) throw ContentUnavailableException("This set isn't available yet. Please try later.")
+        for (test in listOf(TestType.WAT, TestType.SRT)) {
+            val items = (snap.get(test.code.lowercase()) as? List<*>)?.filterIsInstance<String>().orEmpty()
+            if (items.size != test.items) continue // checked again when the list is read
+            writeAtomically(File(context.filesDir, "practice/$set/${test.code.lowercase()}.json"), json.encodeToString<List<String>>(items).toByteArray())
         }
     }
 
-    private suspend fun download(path: String, out: File) {
+    /** Fetches the set's TAT pictures (`practice/{set}/tat/01…11`) into [dir]. */
+    private suspend fun downloadTat(set: Int, dir: File): List<File> {
+        val snap = fetch { db.collection("practice/$set/tat").get(Source.SERVER).await() }
+        if (snap.isEmpty) throw ContentUnavailableException("This set isn't available yet. Please try later.")
+        return snap.documents.sortedBy { it.id }.mapNotNull { doc -> savePicture(doc, dir) }
+    }
+
+    private fun savePicture(doc: DocumentSnapshot, dir: File): File? {
+        val bytes = doc.getBlob("data")?.toBytes() ?: return null
+        val ext = when (doc.getString("mime")) {
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> "jpg"
+        }
+        val out = File(dir, "${doc.id}.$ext")
+        if (!out.exists() || out.length() == 0L) writeAtomically(out, bytes)
+        return out
+    }
+
+    private fun writeAtomically(out: File, bytes: ByteArray) {
         out.parentFile?.mkdirs()
         val tmp = File(out.parentFile, out.name + ".part")
-        try {
-            storage.reference.child(path).getFile(tmp).await()
-            if (!tmp.renameTo(out)) throw ContentUnavailableException("Couldn't save the download.")
-        } catch (e: StorageException) {
+        tmp.writeBytes(bytes)
+        if (!tmp.renameTo(out)) {
             tmp.delete()
-            throw mapStorage(e)
+            throw ContentUnavailableException("Couldn't save the download.")
         }
     }
 
-    private fun mapStorage(e: StorageException): Exception = when (e.errorCode) {
-        StorageException.ERROR_NOT_AUTHORIZED -> ContentLockedException()
-        StorageException.ERROR_OBJECT_NOT_FOUND -> ContentUnavailableException("This set isn't available yet. Please try later.")
-        else -> ContentUnavailableException("Download failed. Check your internet connection.")
+    private suspend fun <T> fetch(block: suspend () -> T): T = try {
+        block()
+    } catch (e: FirebaseFirestoreException) {
+        throw when (e.code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED -> ContentLockedException()
+            FirebaseFirestoreException.Code.NOT_FOUND -> ContentUnavailableException("This set isn't available yet. Please try later.")
+            else -> ContentUnavailableException("Download failed. Check your internet connection.")
+        }
     }
 
     @SuppressLint("DiscouragedApi")

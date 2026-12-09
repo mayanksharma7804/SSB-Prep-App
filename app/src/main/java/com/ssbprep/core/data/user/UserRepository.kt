@@ -11,9 +11,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.StorageMetadata
-import com.ssbprep.core.data.auth.AuthRepository
+import com.google.firebase.firestore.Blob
 import com.ssbprep.core.model.Entitlements
 import com.ssbprep.core.model.UserProfile
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -21,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -34,8 +33,6 @@ class UserRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val auth: FirebaseAuth,
     private val db: FirebaseFirestore,
-    private val storage: FirebaseStorage,
-    private val authRepository: AuthRepository,
 ) {
     private val uid: String? get() = auth.currentUser?.uid
 
@@ -75,14 +72,42 @@ class UserRepository @Inject constructor(
         db.document("users/$id").set(data, SetOptions.merge()).await()
     }
 
-    /** Compresses the picked image to a ≤512px JPEG, uploads it and sets it as the profile photo. */
+    /**
+     * The user's own uploaded photo (a small JPEG kept in Firestore at `users/{uid}/media/avatar`),
+     * or null if they haven't uploaded one — then the Google photo or the initial is shown.
+     */
+    fun avatar(): Flow<ByteArray?> {
+        val id = uid ?: return flowOf(null)
+        return docFlow("users/$id/media/avatar") { it?.getBlob("data")?.toBytes() }
+            .distinctUntilChanged { a, b -> a.contentEquals(b) }
+    }
+
+    /** Crops the picked image to a square, shrinks it to a ≤60 KB JPEG and saves it as the avatar. */
     suspend fun uploadAvatar(uri: Uri) {
         val id = uid ?: return
         val bytes = withContext(Dispatchers.Default) { compress(uri) }
-        val ref = storage.reference.child("avatars/$id.jpg")
-        ref.putBytes(bytes, StorageMetadata.Builder().setContentType("image/jpeg").build()).await()
-        val url = ref.downloadUrl.await().toString()
-        authRepository.updatePhotoUrl(url)
+        db.document("users/$id/media/avatar")
+            .set(mapOf("data" to Blob.fromBytes(bytes), "updatedAt" to FieldValue.serverTimestamp())).await()
+    }
+
+    /**
+     * Deletes everything the app stores about the signed-in user that the security rules let the
+     * client delete: avatar, push tokens and profile, and removes their name from past service
+     * requests. Purchase records (no personal details) stay for accounting. Call before deleting
+     * the Firebase Auth user.
+     */
+    suspend fun deleteOwnData() {
+        val id = uid ?: return
+        for (collection in listOf("bookings", "dossiers")) {
+            db.collection(collection).whereEqualTo("userId", id).get().await().documents.forEach { doc ->
+                if (doc.getString("name") != DELETED_NAME) {
+                    doc.reference.update(mapOf("name" to DELETED_NAME, "deletedAt" to FieldValue.serverTimestamp())).await()
+                }
+            }
+        }
+        db.collection("users/$id/tokens").get().await().documents.forEach { it.reference.delete().await() }
+        db.document("users/$id/media/avatar").delete().await()
+        db.document("users/$id").delete().await()
     }
 
     suspend fun registerPushToken(token: String) {
@@ -106,13 +131,17 @@ class UserRepository @Inject constructor(
             @Suppress("DEPRECATION")
             MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
         }
-        // Centre-crop to square, scale to 512.
+        // Centre-crop to square, scale down, then lower the quality until it fits the size limit.
         val side = minOf(src.width, src.height)
         val square = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
-        val scaled = Bitmap.createScaledBitmap(square, 512, 512, true)
-        val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
-        return out.toByteArray()
+        val scaled = Bitmap.createScaledBitmap(square, AVATAR_PX, AVATAR_PX, true)
+        var quality = 85
+        while (true) {
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+            if (out.size() <= AVATAR_MAX_BYTES || quality <= 40) return out.toByteArray()
+            quality -= 15
+        }
     }
 
     private fun <T> docFlow(path: String, map: (DocumentSnapshot?) -> T): Flow<T> = callbackFlow {
@@ -126,6 +155,11 @@ class UserRepository @Inject constructor(
         awaitClose { reg.remove() }
     }
 }
+
+private const val AVATAR_PX = 256
+/** Must stay below the 64 KB limit in firestore.rules (users/{uid}/media/avatar). */
+private const val AVATAR_MAX_BYTES = 60_000
+private const val DELETED_NAME = "Deleted user"
 
 private fun DocumentSnapshot.toProfile(): UserProfile? {
     if (!exists()) return null

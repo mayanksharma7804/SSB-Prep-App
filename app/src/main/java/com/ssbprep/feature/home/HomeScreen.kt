@@ -106,7 +106,7 @@ fun HomeScreen(
                     Text(s.greeting + ",", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(s.firstName.ifBlank { "Cadet" }, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = onAvatar, modifier = Modifier.size(52.dp)) { Avatar(s.photoUrl, s.initial, size = 44.dp) }
+                IconButton(onClick = onAvatar, modifier = Modifier.size(52.dp)) { Avatar(s.photo, s.initial, size = 44.dp) }
             }
         }
         item { CountdownCard(s, onEdit = { editCountdown = true }) }

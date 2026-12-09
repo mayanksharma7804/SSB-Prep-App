@@ -2,11 +2,11 @@ package com.ssbprep.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.firestore.FirebaseFirestore
 import com.ssbprep.core.data.auth.AuthRepository
 import com.ssbprep.core.data.auth.AuthState
 import com.ssbprep.core.data.db.AttemptDao
 import com.ssbprep.core.data.db.AttemptEntity
+import com.ssbprep.core.data.news.NewsRepository
 import com.ssbprep.core.data.prefs.AppPrefs
 import com.ssbprep.core.data.prefs.Countdown
 import com.ssbprep.core.data.user.UserRepository
@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -38,7 +37,8 @@ data class UpNext(val test: TestType, val set: Int)
 data class HomeUi(
     val greeting: String = "Hello",
     val firstName: String = "",
-    val photoUrl: String? = null,
+    /** Uploaded avatar bytes or the Google photo URL. */
+    val photo: Any? = null,
     val initial: String = "S",
     val countdown: Countdown? = null,
     val daysLeft: Long? = null,
@@ -56,19 +56,22 @@ class HomeViewModel @Inject constructor(
     users: UserRepository,
     private val prefs: AppPrefs,
     dao: AttemptDao,
-    private val firestore: FirebaseFirestore,
+    private val newsRepo: NewsRepository,
 ) : ViewModel() {
 
     private val news = MutableStateFlow<List<NewsHeadline>>(emptyList())
 
-    val ui: StateFlow<HomeUi> = combine(auth.authState, prefs.settings, dao.observeAll(), users.entitlements(), news) { a, settings, attempts, ent, n ->
+    val ui: StateFlow<HomeUi> = combine(
+        combine(auth.authState, users.avatar()) { a, av -> a to av },
+        prefs.settings, dao.observeAll(), users.entitlements(), news,
+    ) { (a, avatar), settings, attempts, ent, n ->
         val user = (a as? AuthState.SignedIn)?.user
         val cd = settings.countdown
         val today = LocalDate.now()
         HomeUi(
             greeting = greeting(),
             firstName = user?.firstName ?: "",
-            photoUrl = user?.photoUrl,
+            photo = avatar ?: user?.photoUrl,
             initial = user?.initial ?: "S",
             countdown = cd,
             daysLeft = cd?.let { ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(it.epochDay)) },
@@ -85,19 +88,9 @@ class HomeViewModel @Inject constructor(
 
     init { refreshNews() }
 
-    fun refreshNews() {
+    fun refreshNews(force: Boolean = false) {
         viewModelScope.launch {
-            runCatching {
-                val snap = firestore.document("news_cache/latest").get().await()
-                @Suppress("UNCHECKED_CAST")
-                val items = (snap.get("items") as? List<Map<String, Any?>>).orEmpty()
-                news.value = items.mapNotNull { m ->
-                    val title = m["title"] as? String ?: return@mapNotNull null
-                    val link = m["link"] as? String ?: return@mapNotNull null
-                    if (!link.startsWith("https://")) return@mapNotNull null
-                    NewsHeadline(title, m["source"] as? String ?: "", link, relative((m["publishedAt"] as? Number)?.toLong()))
-                }
-            }
+            news.value = newsRepo.latest(force).map { NewsHeadline(it.title, it.source, it.link, relative(it.publishedAt)) }
         }
     }
 

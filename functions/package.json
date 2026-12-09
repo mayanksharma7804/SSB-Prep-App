@@ -11,7 +11,7 @@
     "build:watch": "tsc -p tsconfig.json --watch",
     "lint": "tsc -p tsconfig.json --noEmit",
     "serve": "npm run build && firebase emulators:start --only functions,firestore,storage,auth",
-    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-ssbprep \"node --import tsx --test test/*.test.ts\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-ssbprep \"node --import tsx --test test/*.test.ts\"",
     "test:unit": "node --import tsx --test src/core.test.ts",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",

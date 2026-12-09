@@ -67,7 +67,7 @@ import com.ssbprep.core.designsystem.theme.ThemeMode
 
 const val LEGAL_URL = "https://ssb-prep-app.web.app/privacy"
 /** TODO(owner): set the public support address shown to users before release. */
-const val SUPPORT_EMAIL = ""
+const val SUPPORT_EMAIL = "avnishrana797@gmail.com"
 
 @Composable
 fun ProfileScreen(
@@ -92,7 +92,7 @@ fun ProfileScreen(
                 AppCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box {
-                            Avatar(s.user?.photoUrl, s.user?.initial ?: "S", size = 64.dp)
+                            Avatar(s.avatar ?: s.user?.photoUrl, s.user?.initial ?: "S", size = 64.dp)
                             Box(
                                 Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center,

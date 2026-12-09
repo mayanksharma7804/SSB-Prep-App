@@ -3,8 +3,7 @@ package com.ssbprep.feature.profile
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.functions.FirebaseFunctions
-import com.google.firebase.functions.FirebaseFunctionsException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.ssbprep.core.billing.BillingRepository
 import com.ssbprep.core.data.auth.AuthRepository
 import com.ssbprep.core.data.auth.AuthState
@@ -26,7 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 data class ProfileUi(
@@ -34,6 +32,8 @@ data class ProfileUi(
     val settings: Settings = Settings(),
     val entitlements: Entitlements = Entitlements(),
     val role: StaffRole = StaffRole.None,
+    /** The user's uploaded photo; null → Google photo or initial. */
+    val avatar: ByteArray? = null,
     val uploadingPhoto: Boolean = false,
     val busy: Boolean = false,
 )
@@ -46,7 +46,6 @@ class ProfileViewModel @Inject constructor(
     private val billing: BillingRepository,
     private val dao: AttemptDao,
     private val content: PracticeContentRepository,
-    private val functions: FirebaseFunctions,
 ) : ViewModel() {
 
     private val uploading = MutableStateFlow(false)
@@ -55,8 +54,11 @@ class ProfileViewModel @Inject constructor(
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 2)
     val messages: SharedFlow<String> = _messages
 
-    val ui: StateFlow<ProfileUi> = combine(auth.authState, prefs.settings, users.entitlements(), uploading, combine(busy, role) { b, r -> b to r }) { a, s, e, up, br ->
-        ProfileUi((a as? AuthState.SignedIn)?.user, s, e, br.second, up, br.first)
+    val ui: StateFlow<ProfileUi> = combine(
+        auth.authState, prefs.settings, users.entitlements(), combine(uploading, users.avatar()) { up, av -> up to av },
+        combine(busy, role) { b, r -> b to r },
+    ) { a, s, e, upAv, br ->
+        ProfileUi((a as? AuthState.SignedIn)?.user, s, e, br.second, upAv.second, upAv.first, br.first)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUi())
 
     init { viewModelScope.launch { role.value = auth.staffRole(forceRefresh = true) } }
@@ -84,27 +86,34 @@ class ProfileViewModel @Inject constructor(
         auth.signOut()
     }
 
+    /**
+     * Deletes the account (Play policy): the user's Firestore data first, then the Auth account.
+     * Both need a recent sign-in, so we check that up front.
+     */
     fun deleteAccount() = viewModelScope.launch {
         busy.value = true
         try {
             if (!auth.isRecentLogin()) {
-                _messages.emit("For your security, please sign in again, then delete your account.")
-                clearLocal(); auth.signOut()
+                reauthenticate()
                 return@launch
             }
-            functions.getHttpsCallable("deleteAccount").call().await()
+            users.deleteOwnData()
+            auth.deleteUser()
             clearLocal()
             auth.signOut()
-        } catch (e: FirebaseFunctionsException) {
-            _messages.emit(
-                if (e.message?.contains("requires-recent-login") == true) "For your security, please sign in again, then delete your account."
-                else "Couldn't delete your account right now. Please try again.",
-            )
+        } catch (e: FirebaseAuthRecentLoginRequiredException) {
+            reauthenticate()
         } catch (e: Exception) {
             _messages.emit("Couldn't delete your account right now. Please try again.")
         } finally {
             busy.value = false
         }
+    }
+
+    private suspend fun reauthenticate() {
+        _messages.emit("For your security, please sign in again, then delete your account.")
+        clearLocal()
+        auth.signOut()
     }
 
     /** Practice history and paid content caches are tied to the signed-in user. */
