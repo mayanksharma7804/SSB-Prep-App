@@ -179,7 +179,7 @@ This is the key that signs your app. Claude runs the command with you. You choos
 - [x] Step 4 Firebase checks
 - [x] Step 4b Debug token + firebase login --reauth
 - [x] Step 5 Razorpay webhook
-- [ ] Step 5b Razorpay TEST keys for the test server
+- [x] Step 5b Razorpay TEST keys for the test server
 - [ ] Step 6 Admin role
 - [ ] Step 7 Play Console (before launch)
 - [ ] Step 8 Upload key (at launch)
