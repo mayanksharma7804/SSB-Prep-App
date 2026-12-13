@@ -1,9 +1,9 @@
-# SSB Prep beta: guide for testers
+# SSB Prep: guide for testers
 
 Thanks for helping test SSB Prep! This takes about 20–30 minutes.
 
 ## 1. Install
-1. Open the file **SSBPrep-beta.apk** that was sent to you on your Android phone.
+1. Open the file **SSBPrep.apk** that was sent to you on your Android phone.
 2. If the phone asks, allow **"Install unknown apps"** for WhatsApp/Drive/Files. Then tap **Install**.
 3. If Play Protect warns you, tap **More details → Install anyway**. This only happens because the beta isn't on the Play Store yet.
 

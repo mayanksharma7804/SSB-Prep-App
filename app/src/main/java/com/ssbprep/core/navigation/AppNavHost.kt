@@ -102,6 +102,14 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             exitTransition = { if (isTabSwitch()) fadeOut(tween(TAB_MS)) else fadeOut(tween(NAV_MS / 2)) },
             popEnterTransition = { if (isTabSwitch()) fadeIn(tween(TAB_MS)) else fadeIn(tween(NAV_MS)) },
             popExitTransition = { if (isTabSwitch()) fadeOut(tween(TAB_MS)) else slideOutHorizontally(tween(NAV_MS, easing = FastOutSlowInEasing)) { it / 5 } + fadeOut(tween(NAV_MS / 2)) },
+            // Edge-swipe (predictive) back: the library default shrinks the screen to 70% and settles
+            // with a slow spring, which looks stuck after you let go. Use the same quick slide instead,
+            // which follows the finger and finishes in NAV_MS.
+            predictivePopEnterTransition = { _ -> if (isTabSwitch()) fadeIn(tween(TAB_MS)) else fadeIn(tween(NAV_MS)) },
+            predictivePopExitTransition = { _ ->
+                if (isTabSwitch()) fadeOut(tween(TAB_MS))
+                else slideOutHorizontally(tween(NAV_MS, easing = FastOutSlowInEasing)) { it / 3 } + fadeOut(tween(NAV_MS))
+            },
             sizeTransform = null,
         ) {
             composable<HomeRoute> {

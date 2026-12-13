@@ -36,7 +36,10 @@ preview_urls = false
 FIREBASE_PROJECT_ID = "ssb-prep-app"
 FIREBASE_PROJECT_NUMBER = "376218276319"
 ANDROID_PACKAGE = "com.ssbprep"
-ENFORCE_APP_CHECK = "true"
+# Owner-approved 2026-12-13: tester APKs are shared directly (not from Play), so Play Integrity
+# can't vouch for them. Login with a verified email is still required, and this deployment only
+# takes Razorpay TEST payments. The live Worker keeps App Check enforced.
+ENFORCE_APP_CHECK = "false"
 TEST_MODE = "true"
 
 [env.test.triggers]

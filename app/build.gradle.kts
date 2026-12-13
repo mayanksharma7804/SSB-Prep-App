@@ -52,14 +52,13 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
-        // Beta for hand-picked testers, shared as an APK (no Play Store needed): release-like (R8, no
-        // debug tools) but signed with the debug key (already registered for Google sign-in) and
-        // talking to the TEST Worker, so payments use Razorpay test mode: no real money.
+        // Tester build, shared as an APK (no Play Store needed): identical to the release app (R8, no
+        // debug tools, same screens) but signed with the debug key (already registered for Google
+        // sign-in) and talking to the TEST Worker, so payments use Razorpay test mode: no real money.
         create("beta") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
-            versionNameSuffix = "-beta"
             val testUrl = (project.findProperty("ssbprep.workerUrlTest") as String?).orEmpty()
             buildConfigField("String", "WORKER_URL", "\"$testUrl\"")
             buildConfigField("boolean", "IS_BETA", "true")

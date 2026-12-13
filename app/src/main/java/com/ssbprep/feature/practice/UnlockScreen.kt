@@ -160,12 +160,6 @@ fun UnlockScreen(set: Int, onBack: () -> Unit, onStartPractice: () -> Unit, vm: 
                 if (unlocked) {
                     PrimaryButton("Start practising", onStartPractice)
                 } else {
-                    if (!vm.viaPlay && com.ssbprep.BuildConfig.IS_BETA) {
-                        InfoBanner(
-                            "Beta version: test payment only, no real money. Choose More Options → Cards → 4111 1111 1111 1111, expiry 12/30, CVV 123, then tap Success.",
-                            tone = TagTone.Warning,
-                        )
-                    }
                     PrimaryButton("Unlock for ${prices[set] ?: "₹50"}", loading = busy, onClick = {
                         val a = activity ?: return@PrimaryButton
                         busy = true

@@ -109,12 +109,11 @@ fun SessionScreen(
     // Paid content can't be screenshotted.
     SecureWindow(s.setNumber !in Catalog.FREE_SETS && s.phase == Phase.Running)
 
-    BackHandler {
-        when (s.phase) {
-            Phase.Running -> { vm.pause(); confirmExit = true }
-            Phase.Briefing -> if (s.testIndex > 0) confirmExit = true else onExit()
-            else -> onExit()
-        }
+    // Intercept back only when there's something to lose (a running test, or a dossier midway);
+    // otherwise the normal, smooth swipe-back animation applies.
+    BackHandler(enabled = s.phase == Phase.Running || (s.phase == Phase.Briefing && s.testIndex > 0)) {
+        vm.pause()
+        confirmExit = true
     }
 
     Box(

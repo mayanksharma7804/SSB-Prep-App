@@ -274,13 +274,6 @@ fun BookServiceScreen(onBack: () -> Unit, onOpenRequest: (Service, String) -> Un
                 }
 
                 HowItWorks(service)
-                if (com.ssbprep.BuildConfig.IS_BETA) {
-                    InfoBanner(
-                        "Beta version: payments here are test-only, no real money is charged. On the payment screen choose " +
-                            "More Options → Cards → 4111 1111 1111 1111, expiry 12/30, CVV 123, then tap Success.",
-                        tone = TagTone.Warning,
-                    )
-                }
                 f.message?.let { (msg, tone) -> InfoBanner(msg, tone = tone) }
                 PrimaryButton(
                     "Pay ${service.priceLabel}",

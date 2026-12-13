@@ -35,7 +35,11 @@ class ApiClient @Inject constructor(
         if (!isConfigured) throw ApiException("not-configured", "This service isn't available yet. Please try again later.")
         val user = auth.currentUser ?: throw ApiException("unauthenticated", "Please sign in again.")
         val idToken = user.getIdToken(false).await().token ?: throw ApiException("unauthenticated", "Please sign in again.")
-        val appCheck = runCatching { FirebaseAppCheck.getInstance().getAppCheckToken(false).await().token }.getOrNull()
+        // Capped wait: copies not installed from Play can't get a Play Integrity token, and the server
+        // decides whether one is required. Never let it stall a payment.
+        val appCheck = kotlinx.coroutines.withTimeoutOrNull(3_000) {
+            runCatching { FirebaseAppCheck.getInstance().getAppCheckToken(false).await().token }.getOrNull()
+        }
 
         return withContext(Dispatchers.IO) {
             val conn = (URL(BuildConfig.WORKER_URL.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
