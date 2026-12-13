@@ -65,9 +65,11 @@ data class ServiceRequest(
 ) {
     /** Short, readable reference to quote on Telegram. */
     val reference: String get() = id.take(8).uppercase()
-    val dossierFileName: String get() = fileSafeName(name) + "_Psych_Dossier.pdf"
     val sortKey: Instant get() = createdAt ?: startsAt ?: Instant.EPOCH
 }
+
+/** File name shown to candidates for the dossier PDF (they put their own name in place of Your_Name). */
+const val DOSSIER_FILE_NAME = "Your_Name_Psych_Dossier.pdf"
 
 /** Mirrors the server's fileSafeName(): "Rahul K. Sharma" → "Rahul_K_Sharma". */
 fun fileSafeName(name: String): String {

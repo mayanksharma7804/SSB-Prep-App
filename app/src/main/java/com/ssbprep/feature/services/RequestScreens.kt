@@ -218,7 +218,7 @@ private fun TelegramHandOff(r: ServiceRequest, compact: Boolean = false) {
     val message = if (isInterview) {
         "Hi, I've booked a mock interview on SSB Prep.\nBooking ID: ${r.reference}\nName: ${r.name}\nSlot: ${r.whenLabel().orEmpty()}\nMy PIQ form is attached."
     } else {
-        "Hi, I've paid for a psych dossier analysis on SSB Prep.\nReference: ${r.reference}\nName: ${r.name}\nMy dossier is attached as ${r.dossierFileName}."
+        "Hi, I've paid for a psych dossier analysis on SSB Prep.\nReference: ${r.reference}\nName: ${r.name}\nMy dossier PDF is attached."
     }
     val green = AppTheme.extended.accents.green
     if (!compact) {
@@ -246,7 +246,7 @@ private fun TelegramHandOff(r: ServiceRequest, compact: Boolean = false) {
             Step(3, "Join on time from a quiet place, dressed as for the SSB interview.")
         } else {
             Step(1, "Put your TAT, WAT, SRT and SD answers in one PDF.")
-            Step(2, "Name the file exactly ${r.dossierFileName}")
+            Step(2, "Name the file ${com.ssbprep.core.model.DOSSIER_FILE_NAME} (put your own name in place of Your_Name).")
             Step(3, "Send it with your reference ${r.reference}. Feedback comes back on Telegram.")
         }
         Spacer(Modifier.height(Spacing.sm))

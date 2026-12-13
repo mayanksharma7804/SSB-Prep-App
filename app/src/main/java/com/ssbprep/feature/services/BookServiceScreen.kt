@@ -264,7 +264,7 @@ fun BookServiceScreen(onBack: () -> Unit, onOpenRequest: (Service, String) -> Un
                     value = f.name,
                     onValueChange = vm::setName,
                     label = "Full name",
-                    supportingText = if (isInterview) "As on your SSB call-up letter." else "Your dossier file will be named ${com.ssbprep.core.model.fileSafeName(f.name)}_Psych_Dossier.pdf",
+                    supportingText = if (isInterview) "As on your SSB call-up letter." else "Name your dossier file ${com.ssbprep.core.model.DOSSIER_FILE_NAME}",
                 )
                 if (isInterview) {
                     Text("Entry", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
