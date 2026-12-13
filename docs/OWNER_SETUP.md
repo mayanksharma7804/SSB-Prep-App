@@ -102,9 +102,21 @@ Open **console.firebase.google.com** and choose **ssb-prep-app**.
 
 Tell Claude: "Step 4 done". Claude then deploys the database security rules and adds your assessor profile.
 
+## Step 4b: Two small extras (5 minutes)
+1. **Register the test-phone token** so the debug app may talk to the server:
+   - Firebase console → **Build → App Check → Apps** tab.
+   - On the Android app, click the **⋮ menu → Manage debug tokens → Add debug token**.
+   - Name: `Pixel 9`. Value: the token Claude gives you, which looks like `6a3ea2e3-…`.
+   - Click **Save**.
+2. **Log in to Firebase again on this PC** so Claude can deploy the database rules. Open PowerShell and run:
+   ```
+   firebase login --reauth
+   ```
+   A browser opens. Choose your Google account and click **Allow**.
+
 ## Step 5: Razorpay webhook (free, after Claude gives you the server address)
 1. Razorpay dashboard (Live mode) → **Account & Settings → Webhooks → + Add New Webhook**.
-2. **Webhook URL**: the address Claude gives you, ending in `/razorpayWebhook`.
+2. **Webhook URL**: `https://ssbprep-worker.mayankews-chanakya1.workers.dev/razorpayWebhook`
 3. **Secret**: the password you saved in `D:\keys\webhook-secret.txt` in Step 3.
 4. **Active events**: tick **payment.captured** and **order.paid**. Then **Create Webhook**.
 
@@ -142,11 +154,12 @@ This is the key that signs your app. Claude runs the command with you. You choos
 ---
 
 ### Progress tracker
-- [ ] Step 0 Pixel paired
-- [ ] Step 1 Razorpay secret regenerated + auto-capture on
-- [ ] Step 2 Service account key in `D:\keys\ssbprep-worker.json`
-- [ ] Step 3 Cloudflare account + wrangler login + 3 secrets
-- [ ] Step 4 Firebase checks
+- [x] Step 0 Pixel paired
+- [x] Step 1 Razorpay secret regenerated + auto-capture on
+- [x] Step 2 Service account key in `D:\keys\ssbprep-worker.json`
+- [x] Step 3 Cloudflare account + wrangler login + 3 secrets
+- [x] Step 4 Firebase checks
+- [ ] Step 4b Debug token + firebase login --reauth
 - [ ] Step 5 Razorpay webhook
 - [ ] Step 6 Admin role
 - [ ] Step 7 Play Console (before launch)
