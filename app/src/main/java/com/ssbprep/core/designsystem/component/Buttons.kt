@@ -64,6 +64,8 @@ fun SecondaryButton(
         shape = MaterialTheme.shapes.medium,
         contentPadding = ButtonPadding,
         border = ButtonDefaults.outlinedButtonBorder(enabled),
+        // Newer Material 3 tokens draw outlined buttons in grey, which reads as "disabled".
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
     ) {
         ButtonContent(text, loading, leadingIcon, MaterialTheme.colorScheme.primary)
     }

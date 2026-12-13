@@ -28,6 +28,7 @@ function deps(env: Env) {
     db: new FirestoreRest(env.FIREBASE_PROJECT_ID, google),
     play: new PlayRest(env.ANDROID_PACKAGE, google),
     razorpay: new RazorpayRest(env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET),
+    testMode: env.TEST_MODE === "true",
   };
 }
 
@@ -78,6 +79,7 @@ export default {
   },
 
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (env.TEST_MODE === "true") return; // the live Worker's crons cover the shared database
     const d = deps(env);
     if (event.cron === "*/5 * * * *") {
       ctx.waitUntil(releaseExpiredHolds(d.db).then((n) => n && console.log(`Released ${n} expired hold(s)`)));

@@ -122,6 +122,24 @@ Tell Claude: "Step 4 done". Claude then deploys the database security rules and 
 
 Tell Claude: "Step 5 done".
 
+## Step 5b: Razorpay TEST keys (free, no real money, 5 minutes)
+This lets you try the whole payment flow in the test app with **fake** payments.
+1. Razorpay dashboard → switch the top toggle from **Live** to **Test Mode**.
+2. **Account & Settings → API Keys → Generate Test Key**. Copy the **Key ID** (`rzp_test_…`) and the **Key Secret**.
+3. In PowerShell:
+   ```
+   cd "D:\SSB Prep\server\worker"
+   npx wrangler secret put RAZORPAY_KEY_ID --env test
+   ```
+   Paste the `rzp_test_…` Key ID, then:
+   ```
+   npx wrangler secret put RAZORPAY_KEY_SECRET --env test
+   ```
+   Paste the test Key Secret.
+4. Switch Razorpay back to **Live** mode when you're done.
+
+How to pay in the test app: on the Razorpay screen choose **UPI** and enter `success@razorpay`, or use the test card `4111 1111 1111 1111` with any future expiry, any CVV and OTP `1234`. Nothing is charged. Test bookings are tagged "test", and Claude deletes them afterwards.
+
 ## Step 6: Admin role for you (free, 5 minutes)
 This lets you see the assessor panel in the app.
 1. Firebase console → ⚙ **Project settings → Service accounts → Generate new private key → Generate key**.
@@ -159,8 +177,9 @@ This is the key that signs your app. Claude runs the command with you. You choos
 - [x] Step 2 Service account key in `D:\keys\ssbprep-worker.json`
 - [x] Step 3 Cloudflare account + wrangler login + 3 secrets
 - [x] Step 4 Firebase checks
-- [ ] Step 4b Debug token + firebase login --reauth
-- [ ] Step 5 Razorpay webhook
+- [x] Step 4b Debug token + firebase login --reauth
+- [x] Step 5 Razorpay webhook
+- [ ] Step 5b Razorpay TEST keys for the test server
 - [ ] Step 6 Admin role
 - [ ] Step 7 Play Console (before launch)
 - [ ] Step 8 Upload key (at launch)
@@ -168,6 +187,7 @@ This is the key that signs your app. Claude runs the command with you. You choos
 ---
 
 ## Reference for Claude / developers (owner can ignore)
+- Test Worker: `npx wrangler deploy --env test` → ssbprep-worker-test (TEST_MODE, Razorpay test keys, no crons). Debug builds use `ssbprep.workerUrlTest`. Clean up test data with `npx tsx scripts/devSimulatePaid.ts --cleanup` (in functions/, with GOOGLE_APPLICATION_CREDENTIALS).
 - Worker deploy: `cd server\worker; npm ci; npm test; Get-Content D:\keys\ssbprep-worker.json -Raw | npx wrangler secret put GCP_SERVICE_ACCOUNT_JSON; npx wrangler deploy`. Then put the URL in `gradle.properties` → `ssbprep.workerUrl`. Health check: `<url>/health`.
 - Rules and indexes: `firebase deploy --only firestore`. The CLI is already logged in on this PC.
 - Seed assessors (gitignored `functions/seed/assessors.local.json`, which includes the private `telegram` handle): `cd functions; $env:GOOGLE_APPLICATION_CREDENTIALS="D:\keys\ssbprep-worker.json"; npm run seed:assessors -- --project ssb-prep-app`.

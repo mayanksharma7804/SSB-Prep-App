@@ -53,6 +53,9 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            // Debug builds use the TEST Worker (Razorpay test mode: no real money) when it is set.
+            val testUrl = (project.findProperty("ssbprep.workerUrlTest") as String?).orEmpty()
+            if (testUrl.isNotEmpty()) buildConfigField("String", "WORKER_URL", "\"$testUrl\"")
         }
     }
 

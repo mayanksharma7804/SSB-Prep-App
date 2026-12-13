@@ -18,6 +18,8 @@ export interface ServiceDeps {
   db: Db;
   razorpay: RazorpayApi;
   now?: () => number;
+  /** Test deployment: tag created docs so they can be told apart and cleaned up. */
+  testMode?: boolean;
 }
 
 const ASSESSOR_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -83,7 +85,7 @@ export async function createOrder(deps: ServiceDeps, caller: Caller, body: Recor
   const writes: Write[] = [
     {
       path: `orders/${order.id}`,
-      set: { uid: caller.uid, service, assessorId, requestId, amount, currency: "INR", status: "created" },
+      set: { uid: caller.uid, service, assessorId, requestId, amount, currency: "INR", status: "created", ...(deps.testMode ? { test: true } : {}) },
       precondition: { exists: false },
       transforms: [{ field: "createdAt", kind: "serverTime" }],
     },
@@ -99,6 +101,7 @@ export async function createOrder(deps: ServiceDeps, caller: Caller, body: Recor
         orderId: order.id,
         status: "awaiting_payment",
         holdExpiresAt,
+        ...(deps.testMode ? { test: true } : {}),
         ...(isInterview ? { date, slot, startsAt: new Date(`${date}T${slot}:00+05:30`), entry: entry ?? null } : {}),
       },
       precondition: { exists: false },
@@ -198,7 +201,10 @@ export async function markPaid(db: Db, orderId: string, paymentId: string, amoun
     const writes: Write[] = [
       {
         path: `payments/${paymentId}`,
-        set: { uid: o.uid, orderId, service: o.service, assessorId: o.assessorId, requestId: o.requestId, amount: amountPaid, currency },
+        set: {
+          uid: o.uid, orderId, service: o.service, assessorId: o.assessorId, requestId: o.requestId, amount: amountPaid, currency,
+          ...(order.data.test === true ? { test: true } : {}),
+        },
         precondition: { exists: false },
         transforms: [{ field: "createdAt", kind: "serverTime" }],
       },

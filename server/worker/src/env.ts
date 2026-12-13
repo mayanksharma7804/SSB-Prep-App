@@ -4,6 +4,8 @@ export interface Env {
   FIREBASE_PROJECT_NUMBER: string;
   ANDROID_PACKAGE: string;
   ENFORCE_APP_CHECK: string;
+  /** "true" on the test deployment (Razorpay test keys): every order/request it creates is tagged test: true. */
+  TEST_MODE?: string;
 
   RAZORPAY_KEY_ID: string;
   RAZORPAY_KEY_SECRET: string;
