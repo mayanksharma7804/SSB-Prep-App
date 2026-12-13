@@ -39,3 +39,7 @@ functions/lib/
 
 # Paid practice content — uploaded to Firebase Storage, never bundled or committed
 content-private/
+
+# Cloudflare Worker local state / local secrets
+.wrangler/
+.dev.vars*

@@ -1,0 +1,20 @@
+{
+  "name": "ssbprep-worker",
+  "description": "SSB Prep mini-server (Cloudflare Worker): Play purchase verification, Razorpay orders/webhook, slot holds",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.173.1"
+  }
+}

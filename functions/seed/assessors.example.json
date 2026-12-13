@@ -11,7 +11,8 @@
     "active": true,
     "order": 1,
     "private": {
-      "email": "assessor@example.com"
+      "email": "assessor@example.com",
+      "telegram": "@assessor_handle"
     }
   }
 ]

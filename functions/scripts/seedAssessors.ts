@@ -1,7 +1,8 @@
 /**
  * Upserts assessors from seed/assessors.local.json (gitignored).
  *   Public profile → assessors/{id}          (readable by signed-in users)
- *   Contact email  → assessors_private/{id}  (no client access; used by Functions to route mail)
+ *   Contact details → assessors_private/{id} (no client access). `telegram` is shown to a candidate
+ *                  only after payment, by the Worker (server/worker).
  *
  * Auth: run `gcloud auth application-default login` once, or set GOOGLE_APPLICATION_CREDENTIALS.
  * Usage: npm run seed:assessors -- --project ssb-prep-app
@@ -26,7 +27,7 @@ interface SeedAssessor {
   days: number[];
   active: boolean;
   order: number;
-  private: { email: string; phone?: string };
+  private: { email?: string; phone?: string; telegram?: string };
 }
 
 const file = resolve(__dirname, "..", "seed", "assessors.local.json");

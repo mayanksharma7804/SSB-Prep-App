@@ -1,0 +1,23 @@
+# SSB Prep mini-server. Deploy guide: docs/OWNER_SETUP.md ("Cloudflare Worker").
+name = "ssbprep-worker"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Not secrets: these values already ship inside the app (google-services.json).
+[vars]
+FIREBASE_PROJECT_ID = "ssb-prep-app"
+FIREBASE_PROJECT_NUMBER = "376218276319"
+ANDROID_PACKAGE = "com.ssbprep"
+# Keep "true" in production. Set "false" only briefly while registering App Check debug tokens.
+ENFORCE_APP_CHECK = "true"
+
+# Secrets — set each with `npx wrangler secret put NAME` (hidden prompt). Never put them in this file.
+#   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, GCP_SERVICE_ACCOUNT_JSON
+
+[triggers]
+# Every 5 min: release unpaid slot holds. Hourly at :17: revoke refunded/voided Play purchases.
+crons = ["*/5 * * * *", "17 * * * *"]
+
+[observability]
+enabled = true
