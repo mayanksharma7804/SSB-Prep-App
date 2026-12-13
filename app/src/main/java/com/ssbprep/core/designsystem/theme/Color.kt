@@ -31,6 +31,8 @@ object Palette {
     val Night3 = Color(0xFF263042)
     val NightText = Color(0xFFE6EAF2)
     val NightMuted = Color(0xFF98A2B3)
+    /** Switch/checkbox/text-field borders in dark theme: ≥3:1 against Night1/Night3 (Night3 alone vanished). */
+    val NightOutline = Color(0xFF6B7588)
 
     val Green600 = Color(0xFF16A34A)
     val Green400 = Color(0xFF4ADE80)
@@ -90,7 +92,7 @@ val DarkColors: ColorScheme = darkColorScheme(
     surfaceContainer = Palette.Night1,
     surfaceContainerHigh = Palette.Night2,
     surfaceContainerHighest = Palette.Night3,
-    outline = Palette.Night3,
+    outline = Palette.NightOutline,
     outlineVariant = Palette.Night2,
     error = Palette.Red400,
     onError = Palette.Night0,

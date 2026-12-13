@@ -105,6 +105,8 @@ class SessionViewModel @Inject constructor(
     private var timerJob: Job? = null
     private var deadline = 0L
     private var soundOn = true
+    /** Debug "fast timers" multiplier. Declared before init: load() may set it synchronously there. */
+    private var speed = 1
     private val tone: ToneGenerator? = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 70) }.getOrNull()
 
     init {
@@ -115,7 +117,7 @@ class SessionViewModel @Inject constructor(
         try {
             val settings = prefs.settings.first()
             soundOn = settings.soundOn
-            speed = if (settings.fastTimers) 20 else 1
+            speed = if (settings.fastTimers) 100 else 1
             _ui.update { it.copy(answerInApp = settings.answerInApp) }
             val ent = users.entitlements().first()
             if (!ent.isUnlocked(route.set)) {
@@ -300,8 +302,6 @@ class SessionViewModel @Inject constructor(
 
     // ---------------------------------------------------------------------------------------
     // Timer — deadline-based so it stays accurate; pausing freezes the remaining time.
-
-    private var speed = 1
 
     private fun runTimer(fullMs: Long, onExpire: () -> Unit) {
         val totalMs = fullMs / speed

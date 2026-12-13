@@ -21,7 +21,7 @@ data class Settings(
     val dossierGender: Gender? = null,
     val countdown: Countdown? = null,
     val answerInApp: Boolean = false,
-    /** Debug builds only: run test timers 20x faster for QA. Ignored in release. */
+    /** Debug builds only: run test timers 100x faster for QA. Ignored in release. */
     val fastTimers: Boolean = false,
 )
 

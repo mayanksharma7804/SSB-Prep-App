@@ -35,7 +35,7 @@ fun DebugTools(vm: DebugToolsViewModel = hiltViewModel()) {
     AppCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Fast timers (20×)", style = MaterialTheme.typography.titleSmall)
+                Text("Fast timers (100×)", style = MaterialTheme.typography.titleSmall)
                 Text("Debug builds only — for testing the full dossier quickly.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(checked = fast, onCheckedChange = vm::setFast)
