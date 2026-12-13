@@ -121,10 +121,20 @@ class BookServiceViewModel @Inject constructor(
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Slots held by this user's own unpaid checkout stay selectable: paying again replaces that hold. */
+    private val ownHolds = repo.myRequests()
+        .map { list ->
+            list.filter { it.service == Service.MockInterview && it.status == com.ssbprep.core.model.RequestStatus.AwaitingPayment }
+                .mapNotNull { r -> runCatching { Slots.docId(r.assessorId, LocalDate.parse(r.date), r.slot!!) }.getOrNull() }
+                .toSet()
+        }
+        .catch { emit(emptySet()) }
+
     val taken: StateFlow<Set<String>> = _form.map { it.assessorId }
         .flatMapLatest { id ->
             if (id == null || service != Service.MockInterview) flowOf(emptySet())
-            else repo.takenSlots(id, LocalDate.now(Slots.IST)).catch { emit(emptySet()) }
+            else kotlinx.coroutines.flow.combine(repo.takenSlots(id, LocalDate.now(Slots.IST)), ownHolds) { all, mine -> all - mine }
+                .catch { emit(emptySet()) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
