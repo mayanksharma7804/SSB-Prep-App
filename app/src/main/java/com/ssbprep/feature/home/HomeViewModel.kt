@@ -52,6 +52,7 @@ data class HomeUi(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     auth: AuthRepository,
     users: UserRepository,
     private val prefs: AppPrefs,
@@ -94,8 +95,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun saveCountdown(label: String, epochDay: Long) = viewModelScope.launch { prefs.setCountdown(Countdown(label.ifBlank { "SSB" }, epochDay)) }
-    fun clearCountdown() = viewModelScope.launch { prefs.setCountdown(null) }
+    fun saveCountdown(label: String, epochDay: Long) = viewModelScope.launch {
+        prefs.setCountdown(Countdown(label.ifBlank { "SSB" }, epochDay))
+        com.ssbprep.widget.CountdownWidget.refresh(appContext)
+    }
+    fun clearCountdown() = viewModelScope.launch {
+        prefs.setCountdown(null)
+        com.ssbprep.widget.CountdownWidget.refresh(appContext)
+    }
 
     private fun greeting(): String {
         val h = LocalTime.now().hour

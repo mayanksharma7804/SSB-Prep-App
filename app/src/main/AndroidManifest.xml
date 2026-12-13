@@ -38,6 +38,17 @@
             android:exported="false"
             tools:replace="android:exported" />
 
-        <!-- Widget receiver, FCM service and Hilt WorkManager init are added in M5/M6. -->
+        <!-- Home-screen SSB countdown (Glance). -->
+        <receiver
+            android:name=".widget.CountdownWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_countdown_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/countdown_widget_info" />
+        </receiver>
     </application>
 </manifest>

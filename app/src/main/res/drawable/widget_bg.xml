@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Countdown widget background: the Home hero gradient with launcher-style corners. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#1D4ED8" android:endColor="#0B1F4D" />
+    <corners android:radius="24dp" />
+</shape>

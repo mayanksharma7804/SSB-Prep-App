@@ -19,6 +19,7 @@ class SSBPrepApp : Application() {
             if (BuildConfig.DEBUG) debugAppCheckFactory() else PlayIntegrityAppCheckProviderFactory.getInstance(),
         )
         FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = !BuildConfig.DEBUG
+        com.ssbprep.core.payments.RazorpayCheckout.preload(this)
     }
 
     /** Loaded reflectively so the debug provider never ships in release builds. */

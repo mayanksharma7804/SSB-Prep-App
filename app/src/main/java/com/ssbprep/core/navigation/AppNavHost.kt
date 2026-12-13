@@ -40,8 +40,14 @@ import com.ssbprep.feature.practice.PracticeScreen
 import com.ssbprep.feature.practice.ReviewScreen
 import com.ssbprep.feature.practice.SetListScreen
 import com.ssbprep.feature.practice.UnlockScreen
+import com.ssbprep.feature.profile.PhysicalsScreen
 import com.ssbprep.feature.profile.ProfileScreen
 import com.ssbprep.feature.session.SessionScreen
+import com.ssbprep.feature.services.AssessorPanelScreen
+import com.ssbprep.feature.services.BookServiceScreen
+import com.ssbprep.feature.services.MyServicesScreen
+import com.ssbprep.feature.services.ServiceRequestScreen
+import com.ssbprep.core.model.Service
 
 @Composable
 fun AppNavHost(navController: NavHostController = rememberNavController()) {
@@ -94,8 +100,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onStartTest = { t, set -> navController.navigate(SessionRoute(t.code, set)) },
                     onOpenTest = ::openTest,
                     onFullDossier = { navController.navigate(DossierSetupRoute) },
-                    onMockInterview = { navController.navigate(ComingSoonRoute("Mock interview booking")) },
-                    onDossierReview = { navController.navigate(ComingSoonRoute("Dossier analysis")) },
+                    onMockInterview = { navController.navigate(BookServiceRoute(Service.MockInterview.code)) },
+                    onDossierReview = { navController.navigate(BookServiceRoute(Service.DossierAnalysis.code)) },
                 )
             }
             composable<PracticeRoute> {
@@ -134,7 +140,9 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 ProfileScreen(
                     onOpenGallery = { navController.navigate(DesignGalleryRoute) },
                     onComingSoon = { navController.navigate(ComingSoonRoute(it)) },
-                    onAssessorPanel = { navController.navigate(ComingSoonRoute("Assessor panel")) },
+                    onMyServices = { navController.navigate(MyServicesRoute) },
+                    onPhysicals = { navController.navigate(PhysicalsRoute) },
+                    onAssessorPanel = { navController.navigate(AssessorPanelRoute) },
                 )
             }
 
@@ -172,6 +180,31 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 HistoryScreen(onBack = { navController.popBackStack() }, onOpen = { ids -> navController.navigate(ReviewRoute(ids.joinToString(","))) })
             }
             composable<ReviewRoute> { ReviewScreen(onBack = { navController.popBackStack() }) }
+
+            composable<BookServiceRoute> {
+                BookServiceScreen(
+                    onBack = { navController.popBackStack() },
+                    // After payment, replace the booking form with the request page.
+                    onOpenRequest = { service, id ->
+                        navController.navigate(ServiceRequestRoute(service.code, id)) { popUpTo<BookServiceRoute> { inclusive = true } }
+                    },
+                )
+            }
+            composable<ServiceRequestRoute> {
+                ServiceRequestScreen(
+                    onBack = { navController.popBackStack() },
+                    onBookAgain = { service -> navController.navigate(BookServiceRoute(service.code)) { popUpTo<ServiceRequestRoute> { inclusive = true } } },
+                )
+            }
+            composable<MyServicesRoute> {
+                MyServicesScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { r -> navController.navigate(ServiceRequestRoute(r.service.code, r.id)) },
+                    onBook = { service -> navController.navigate(BookServiceRoute(service.code)) },
+                )
+            }
+            composable<PhysicalsRoute> { PhysicalsScreen(onBack = { navController.popBackStack() }) }
+            composable<AssessorPanelRoute> { AssessorPanelScreen(onBack = { navController.popBackStack() }) }
             composable<DesignGalleryRoute> { DesignGalleryScreen(onBack = { navController.popBackStack() }) }
             composable<ComingSoonRoute> { entry -> ComingSoonScreen(entry.toRoute<ComingSoonRoute>().title, onBack = { navController.popBackStack() }) }
         }

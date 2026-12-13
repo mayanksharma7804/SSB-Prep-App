@@ -73,6 +73,8 @@ const val SUPPORT_EMAIL = "avnishrana797@gmail.com"
 fun ProfileScreen(
     onOpenGallery: () -> Unit,
     onComingSoon: (String) -> Unit,
+    onMyServices: () -> Unit,
+    onPhysicals: () -> Unit,
     onAssessorPanel: () -> Unit,
     vm: ProfileViewModel = hiltViewModel(),
 ) {
@@ -116,8 +118,8 @@ fun ProfileScreen(
             item { SectionHeader("Your SSB") }
             item {
                 Group {
-                    ListRow("Physicals & education", subtitle = "Height, weight, attempts", icon = Icons.Rounded.Straighten, accent = accents.teal, onClick = { onComingSoon("Physicals & education") })
-                    ListRow("My services", subtitle = "Interview bookings & dossier reviews", icon = Icons.Rounded.EventAvailable, accent = accents.green, onClick = { onComingSoon("My services") })
+                    ListRow("Physicals & education", subtitle = "Height, weight, attempts", icon = Icons.Rounded.Straighten, accent = accents.teal, onClick = onPhysicals)
+                    ListRow("My services", subtitle = "Interview bookings & dossier reviews", icon = Icons.Rounded.EventAvailable, accent = accents.green, onClick = onMyServices)
                     ListRow(
                         "Purchases",
                         subtitle = "${s.entitlements.openSetCount} of 6 sets open · tap to restore",

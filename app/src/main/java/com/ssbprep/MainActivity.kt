@@ -25,6 +25,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import com.razorpay.PaymentData
+import com.razorpay.PaymentResultWithDataListener
+import com.ssbprep.core.payments.RazorpayCheckout
 
 @HiltViewModel
 class RootViewModel @Inject constructor(val auth: AuthRepository, prefs: AppPrefs) : ViewModel() {
@@ -33,8 +36,13 @@ class RootViewModel @Inject constructor(val auth: AuthRepository, prefs: AppPref
 }
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     private val root: RootViewModel by viewModels()
+    @Inject lateinit var razorpay: RazorpayCheckout
+
+    // Razorpay Checkout reports to the Activity that opened it; the repository re-verifies server-side.
+    override fun onPaymentSuccess(paymentId: String?, data: PaymentData?) = razorpay.onSuccess(paymentId, data)
+    override fun onPaymentError(code: Int, response: String?, data: PaymentData?) = razorpay.onError(code, response)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()

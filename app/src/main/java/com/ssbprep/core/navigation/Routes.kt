@@ -33,6 +33,15 @@ import kotlinx.serialization.Serializable
 @Serializable data object LearnSearchRoute
 @Serializable data object OlqAssessmentRoute
 
+// Services (₹599 mock interview, ₹199 dossier analysis) — [service] is Service.code
+@Serializable data class BookServiceRoute(val service: String)
+@Serializable data class ServiceRequestRoute(val service: String, val id: String)
+@Serializable data object MyServicesRoute
+@Serializable data object AssessorPanelRoute
+
+// Profile
+@Serializable data object PhysicalsRoute
+
 // Other
 @Serializable data object DesignGalleryRoute
 @Serializable data class ComingSoonRoute(val title: String)

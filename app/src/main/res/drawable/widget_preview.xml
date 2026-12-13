@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview: gradient tile with the crest; the live widget shows the real count. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/widget_bg" />
+    <item android:drawable="@drawable/ic_crest_fg" android:gravity="center" android:width="96dp" android:height="96dp" />
+</layer-list>

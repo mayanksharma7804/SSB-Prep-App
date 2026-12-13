@@ -3,6 +3,8 @@ package com.ssbprep.feature.home
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -109,7 +111,13 @@ fun HomeScreen(
                 IconButton(onClick = onAvatar, modifier = Modifier.size(52.dp)) { Avatar(s.photo, s.initial, size = 44.dp) }
             }
         }
-        item { CountdownCard(s, onEdit = { editCountdown = true }) }
+        item {
+            CountdownCard(s, onEdit = { editCountdown = true }, onPinWidget = {
+                if (!com.ssbprep.widget.CountdownWidget.requestPin(context)) {
+                    android.widget.Toast.makeText(context, "Long-press your home screen → Widgets → SSB Prep to add it.", android.widget.Toast.LENGTH_LONG).show()
+                }
+            })
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 StatTile("${s.streakDays}", if (s.streakDays == 1) "Day streak" else "Day streak", Modifier.weight(1f), Icons.Rounded.LocalFireDepartment, AppTheme.extended.accents.amber.color)
@@ -141,7 +149,7 @@ fun HomeScreen(
         }
         item { SectionHeader("Get expert feedback") }
         item { ServiceCard("1-on-1 Mock Interview", "A live interview with a recommended candidate, plus detailed feedback.", "₹599", Icons.Rounded.RecordVoiceOver, AppTheme.extended.accents.green, onMockInterview) }
-        item { ServiceCard("Psych Dossier Analysis", "Upload your TAT/WAT/SRT/SD dossier and get an assessor's review.", "₹199", Icons.Rounded.Description, AppTheme.extended.accents.pink, onDossierReview) }
+        item { ServiceCard("Psych Dossier Analysis", "Get your TAT/WAT/SRT/SD answers reviewed by a recommended candidate.", "₹199", Icons.Rounded.Description, AppTheme.extended.accents.pink, onDossierReview) }
         if (s.news.isNotEmpty()) {
             item { SectionHeader("Defence brief") }
             item {
@@ -160,7 +168,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CountdownCard(s: HomeUi, onEdit: () -> Unit) {
+private fun CountdownCard(s: HomeUi, onEdit: () -> Unit, onPinWidget: () -> Unit) {
     val days = s.daysLeft
     if (s.countdown == null || days == null) {
         AppCard(onClick = onEdit) {
@@ -190,6 +198,12 @@ private fun CountdownCard(s: HomeUi, onEdit: () -> Unit) {
                     else -> Text("Done — set your next date", style = MaterialTheme.typography.headlineSmall, color = Color.White)
                 }
                 Text(s.dateText, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
+                Text(
+                    "+ Add to home screen",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                    modifier = Modifier.padding(top = Spacing.xs).clip(RoundedCornerShape(8.dp)).clickable(onClick = onPinWidget).padding(vertical = 6.dp),
+                )
             }
             IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit date", tint = Color.White) }
         }

@@ -111,8 +111,8 @@ flow with briefings, total time (1 h 54 min) and celebration · Play Billing unl
 verification · history & review · 6 SRT sets · Learn (M3) with search + OLQ self-assessment.
 
 **Remaining, in order (Spark pivot — see §2d):**
-1. Install latest build on Pixel (ask if phone is free) → verify Learn screens + dossier WAT→SRT→SDT→🎉
-   with Debug "Fast timers 20×".
+1. Learn screens + search verified on Pixel 2026-12-13 ✅. Full dossier run still pending (owner
+   busy with phone) — Fast timers fixed (was never applied) and now 100× (~70 s total).
 2. **Rework for Spark**: remove Storage usage from the app (avatar → Firestore thumbnail; paid
    content → Firestore docs), client-side account deletion, direct RSS news; rewrite
    firestore.rules for client-side slots/booking requests + practice content gating; re-run rules tests.
@@ -123,17 +123,22 @@ verification · history & review · 6 SRT sets · Learn (M3) with search + OLQ s
    assessorName, name, amount, orderId, status awaiting_payment→paid|expired→completed|cancelled,
    holdExpiresAt, telegram (only after paid), slotConflict?, date/slot/startsAt/entry for
    interviews}; slot docs {state held|booked, bookingId, holdExpiresAt}.
-4. **M5 services UI**: assessor picker, Mock Interview (pick slot 9:00/10:15 PM → pay → shows
-   Telegram handle + booking ID), Dossier Analysis (pay → shows Telegram handle + file-naming
-   instructions), "My services" list, Razorpay `PaymentResultWithDataListener` in MainActivity.
-5. **Assessor panel** (staff claim): bookings/dossier requests list → mark completed / cancel /
-   add meeting note (rules allow only assigned assessor to change status fields).
-4. **Physicals & education** profile screen (users/{uid} allow-listed fields).
+4. ✅ **M5 services UI** (2026-12-13, compiles; needs the deployed Worker to test end-to-end):
+   `feature/services/` — BookServiceScreen (assessor picker, date strip + 9:00/10:15 PM chips from
+   live `slots`, name/entry, Razorpay Checkout via `core/payments/RazorpayCheckout` +
+   MainActivity `PaymentResultWithDataListener`, then /confirmPayment), ServiceRequestScreen
+   (status; after payment: Telegram handle, copy/open t.me, ready-made message, file-name rules),
+   MyServicesScreen (Profile → My services), AssessorPanelScreen (staff: active/closed, mark
+   completed/cancel + note). Repository: `core/data/services/ServicesRepository`.
+5. ✅ **Assessor panel** — included in item 4.
+4. ✅ **Physicals & education** screen (`feature/profile/PhysicalsScreen.kt`, BMI hint) — 2026-12-13.
 5. **FCM** push (PushService, token registration, notification channels, POST_NOTIFICATIONS ask) +
    optional daily practice reminder (WorkManager + Hilt worker init).
-6. **Glance countdown widget** + "pin widget" from Home countdown.
-7. Privacy policy / terms / account-deletion web pages in `hosting/` (Firebase Hosting).
-8. M7: release build check (R8), unit tests for timers/entitlements, GitHub Actions CI, Crashlytics
+6. ✅ **Glance countdown widget** (`widget/CountdownWidget.kt`, 3 h refresh + refresh on edit) + "Add to
+   home screen" pin on the Home countdown — 2026-12-13, not yet tried on device.
+7. ✅ Pages written in `hosting/` (index, privacy, terms, delete-account) — **not deployed**; deploy with
+   `firebase deploy --only hosting` after owner OK. Owner must review the refund rules in terms.html.
+8. M7: ✅ release build with R8 passes (5.3 MB) · ✅ 7 JVM unit tests (`app/src/test`) · unit tests for timers/entitlements, GitHub Actions CI, Crashlytics
    check, accessibility pass, store listing assets, signed AAB, closed testing.
 
 **Waiting on owner (2026-12-13):** steps 0–6 in `docs/OWNER_SETUP.md` (rewritten as a
