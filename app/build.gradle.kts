@@ -31,6 +31,7 @@ android {
         // gradle.properties once the Worker is deployed. Empty → paid services show "not available yet".
         val workerUrl = (project.findProperty("ssbprep.workerUrl") as String?).orEmpty()
         buildConfigField("String", "WORKER_URL", "\"$workerUrl\"")
+        buildConfigField("boolean", "IS_BETA", "false")
     }
 
     signingConfigs {
@@ -50,6 +51,18 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
+        // Beta for hand-picked testers, shared as an APK (no Play Store needed): release-like (R8, no
+        // debug tools) but signed with the debug key (already registered for Google sign-in) and
+        // talking to the TEST Worker, so payments use Razorpay test mode: no real money.
+        create("beta") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            versionNameSuffix = "-beta"
+            val testUrl = (project.findProperty("ssbprep.workerUrlTest") as String?).orEmpty()
+            buildConfigField("String", "WORKER_URL", "\"$testUrl\"")
+            buildConfigField("boolean", "IS_BETA", "true")
         }
         debug {
             isMinifyEnabled = false
