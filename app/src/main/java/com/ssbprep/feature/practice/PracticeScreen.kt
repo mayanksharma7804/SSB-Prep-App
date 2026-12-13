@@ -1,6 +1,8 @@
 package com.ssbprep.feature.practice
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,7 +55,7 @@ fun PracticeScreen(
     TabScreen(title = "Practice", subtitle = "Real SSB timing. Sets 1–2 of every test are free.") {
         item { FullDossierCard(s.dossiersDone, onFullDossier) }
         item { SectionHeader("Individual tests") }
-        items(s.tests.size) { i -> TestCard(s.tests[i]) { onOpenTest(s.tests[i].test) } }
+        items(s.tests.size) { i -> TestCard(s.tests[i], onUnlock = onUnlock) { onOpenTest(s.tests[i].test) } }
         item {
             val sdt = TestType.SDT.accent()
             AppCard(onClick = { onOpenTest(TestType.SDT) }) {
@@ -113,7 +115,7 @@ private fun FullDossierCard(done: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TestCard(card: TestCardUi, onClick: () -> Unit) {
+private fun TestCard(card: TestCardUi, onUnlock: (Int) -> Unit, onClick: () -> Unit) {
     val accent = card.test.accent()
     AppCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -133,7 +135,12 @@ private fun TestCard(card: TestCardUi, onClick: () -> Unit) {
                 when (st) {
                     SetState.Done -> Tag("Set ${i + 1}", tone = TagTone.Success, icon = Icons.Rounded.Check)
                     SetState.Open -> Tag("Set ${i + 1}", tone = TagTone.Accent)
-                    SetState.Locked -> Tag("Set ${i + 1}", icon = Icons.Rounded.Lock)
+                    // A locked set opens its unlock (payment) screen directly.
+                    SetState.Locked -> Tag(
+                        "Set ${i + 1}",
+                        modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(onClickLabel = "Unlock set ${i + 1}") { onUnlock(i + 1) },
+                        icon = Icons.Rounded.Lock,
+                    )
                 }
             }
         }

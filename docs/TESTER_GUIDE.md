@@ -12,7 +12,7 @@ Thanks for helping test SSB Prep! This takes about 20–30 minutes.
 - **Home**: set your SSB date. Tap **+ Add to home screen** to add the countdown widget.
 - **Practice**: run one TAT, one WAT and one SRT set (sets 1–2 are free). Then open **History** and review your answers.
 - **Learn**: open a few topics and use search.
-- **Profile**: open Physicals, Appearance (light/dark), and Help & support.
+- **Profile**: open Physicals, Appearance (light/dark), Help & support, and Privacy & terms.
 - **Mock interview / Dossier analysis** (on Home): book one. **Payments are fake in the beta, so no money is charged.** On the Razorpay screen:
   - Choose **More Options → Cards**.
   - Card number `4111 1111 1111 1111`, expiry `12/30`, CVV `123`.
@@ -20,7 +20,8 @@ Thanks for helping test SSB Prep! This takes about 20–30 minutes.
   - You should see the assessor's Telegram ID. Please **don't** message it for a test booking.
 - Try **Failure** on that same page once too. The app should say the payment failed.
 
-Paid practice sets (₹50) can't be bought in the beta. That part only works once the app is on the Play Store.
+- **Paid practice sets (₹50)**: tap a 🔒 locked set, then **Unlock**, and pay with the same test card. The set should open right away. In the beta this is free.
+- **Your answers**: in a test with "Type answers in the app" on, type a few answers. Close the app in the middle, reopen it, then go to **Practice → Practice history**. Your answers should still be there. Tap **Download as PDF**; the file lands in **Downloads › SSB Prep**.
 
 ## 3. Tell us
 Send these on WhatsApp/Telegram:

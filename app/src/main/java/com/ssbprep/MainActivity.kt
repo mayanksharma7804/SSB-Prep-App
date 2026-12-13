@@ -1,4 +1,4 @@
-package com.ssbprep
+﻿package com.ssbprep
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,9 +59,15 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
                 Crossfade(targetState = auth::class, label = "auth") { _ ->
                     when (val a = auth) {
                         AuthState.Loading -> Unit
-                        AuthState.SignedOut -> AuthScreen(onOpenLegal = {
-                            runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.ssbprep.feature.profile.LEGAL_URL))) }
-                        })
+                        AuthState.SignedOut -> {
+                            var legal by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                            if (legal) {
+                                androidx.activity.compose.BackHandler { legal = false }
+                                com.ssbprep.feature.profile.LegalScreen(onBack = { legal = false })
+                            } else {
+                                AuthScreen(onOpenLegal = { legal = true })
+                            }
+                        }
                         is AuthState.NeedsVerification -> VerifyEmailScreen(a.user.email, root.auth)
                         is AuthState.SignedIn -> AppNavHost()
                     }

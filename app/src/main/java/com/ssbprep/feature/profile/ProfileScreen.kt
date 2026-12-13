@@ -65,7 +65,6 @@ import com.ssbprep.core.designsystem.theme.AppTheme
 import com.ssbprep.core.designsystem.theme.Spacing
 import com.ssbprep.core.designsystem.theme.ThemeMode
 
-const val LEGAL_URL = "https://ssb-prep-app.web.app/privacy"
 /** TODO(owner): set the public support address shown to users before release. */
 const val SUPPORT_EMAIL = "avnishrana797@gmail.com"
 
@@ -76,6 +75,7 @@ fun ProfileScreen(
     onMyServices: () -> Unit,
     onPhysicals: () -> Unit,
     onAssessorPanel: () -> Unit,
+    onLegal: () -> Unit,
     vm: ProfileViewModel = hiltViewModel(),
 ) {
     val s by vm.ui.collectAsStateWithLifecycle()
@@ -142,9 +142,7 @@ fun ProfileScreen(
                         if (SUPPORT_EMAIL.isBlank()) onComingSoon("Help & support")
                         else runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:$SUPPORT_EMAIL?subject=SSB%20Prep%20support".toUri())) }
                     })
-                    ListRow("Privacy & terms", icon = Icons.Rounded.Policy, accent = accents.blue, onClick = {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, LEGAL_URL.toUri())) }
-                    })
+                    ListRow("Privacy & terms", icon = Icons.Rounded.Policy, accent = accents.blue, onClick = onLegal)
                     if (BuildConfig.DEBUG) ListRow("Design system", subtitle = "Debug only", icon = Icons.Rounded.Brush, accent = accents.pink, onClick = onOpenGallery)
                 }
             }

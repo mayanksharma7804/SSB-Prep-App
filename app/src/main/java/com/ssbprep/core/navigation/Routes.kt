@@ -41,6 +41,7 @@ import kotlinx.serialization.Serializable
 
 // Profile
 @Serializable data object PhysicalsRoute
+@Serializable data object LegalRoute
 
 // Other
 @Serializable data object DesignGalleryRoute

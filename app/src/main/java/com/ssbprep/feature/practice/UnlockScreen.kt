@@ -35,6 +35,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ssbprep.core.billing.BillingRepository
+import com.ssbprep.core.billing.isInstalledFromPlay
+import com.ssbprep.core.data.services.ServicesRepository
+import com.ssbprep.core.network.ApiException
+import com.ssbprep.core.payments.CheckoutResult
+import com.ssbprep.core.payments.RazorpayCheckout
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.ssbprep.core.billing.PurchaseEvent
 import com.ssbprep.core.data.user.UserRepository
 import com.ssbprep.core.designsystem.component.AppCard
@@ -56,11 +62,37 @@ import javax.inject.Inject
 
 @HiltViewModel
 class UnlockViewModel @Inject constructor(
+    @ApplicationContext context: android.content.Context,
     val billing: BillingRepository,
     users: UserRepository,
+    private val services: ServicesRepository,
+    private val checkout: RazorpayCheckout,
 ) : ViewModel() {
     val entitlements = users.entitlements().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    init { viewModelScope.launch { billing.loadProducts() } }
+
+    /** Play copies use Play Billing (Google's rule for digital content); APK copies use Razorpay. */
+    val viaPlay = isInstalledFromPlay(context)
+
+    init { if (viaPlay) viewModelScope.launch { billing.loadProducts() } }
+
+    /** Razorpay path. Returns a message to show, or null on success (the unlock arrives via entitlements). */
+    suspend fun payWithRazorpay(activity: android.app.Activity, set: Int, name: String): Pair<String, TagTone>? {
+        val order = try {
+            services.createSetOrder(set)
+        } catch (e: ApiException) {
+            return e.message.orEmpty() to TagTone.Warning
+        }
+        return when (val r = checkout.pay(activity, order, name)) {
+            is CheckoutResult.Success -> try {
+                services.confirmPayment(r.orderId, r.paymentId, r.signature)
+                null
+            } catch (e: ApiException) {
+                "Payment received. Set $set will unlock in a few minutes." to TagTone.Neutral
+            }
+            CheckoutResult.Cancelled -> null
+            is CheckoutResult.Failed -> r.message to TagTone.Warning
+        }
+    }
 }
 
 @Composable
@@ -72,6 +104,7 @@ fun UnlockScreen(set: Int, onBack: () -> Unit, onStartPractice: () -> Unit, vm: 
     var busy by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<Pair<String, TagTone>?>(null) }
     val unlocked = ent?.isUnlocked(set) == true
+    val userName = remember { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.displayName.orEmpty() }
 
     LaunchedEffect(Unit) {
         vm.billing.events.collect { e ->
@@ -127,13 +160,28 @@ fun UnlockScreen(set: Int, onBack: () -> Unit, onStartPractice: () -> Unit, vm: 
                 if (unlocked) {
                     PrimaryButton("Start practising", onStartPractice)
                 } else {
+                    if (!vm.viaPlay && com.ssbprep.BuildConfig.IS_BETA) {
+                        InfoBanner(
+                            "Beta version: test payment only, no real money. Choose More Options → Cards → 4111 1111 1111 1111, expiry 12/30, CVV 123, then tap Success.",
+                            tone = TagTone.Warning,
+                        )
+                    }
                     PrimaryButton("Unlock for ${prices[set] ?: "₹50"}", loading = busy, onClick = {
                         val a = activity ?: return@PrimaryButton
                         busy = true
-                        scope.launch { vm.billing.buy(a, set) }
+                        banner = null
+                        scope.launch {
+                            if (vm.viaPlay) {
+                                vm.billing.buy(a, set)
+                            } else {
+                                banner = vm.payWithRazorpay(a, set, userName)
+                                busy = false
+                            }
+                        }
                     })
                     Text(
-                        "Paid securely through Google Play. Bought on another device? Use Profile → Purchases → Restore.",
+                        if (vm.viaPlay) "Paid securely through Google Play. Bought on another device? Use Profile → Purchases → Restore."
+                        else "Secure payment by Razorpay (UPI, cards, net banking). Your set stays unlocked on any phone you sign in to.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

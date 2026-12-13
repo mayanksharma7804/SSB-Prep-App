@@ -63,6 +63,15 @@ const slotId = (a: string, d: string, s: string) => `${a}_${d}_${s.replace(":", 
       }
     }
     // Ledger docs created by the TEST Worker (Razorpay test mode) are tagged too.
+    // Sets unlocked by TEST payments are locked again.
+    const setPays = await db.collection("payments").where("test", "==", true).get();
+    for (const d of setPays.docs) {
+      const x = d.data();
+      if (x.kind === "practice_set" && typeof x.uid === "string" && typeof x.set === "number") {
+        await db.doc(`users/${x.uid}/private/entitlements`).set({ unlockedSets: FieldValue.arrayRemove(x.set) }, { merge: true });
+        console.log(`✓ re-locked set ${x.set} (test purchase)`);
+      }
+    }
     for (const c of ["orders", "payments"]) {
       const snap = await db.collection(c).where("test", "==", true).get();
       for (const d of snap.docs) await d.ref.delete();

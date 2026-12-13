@@ -62,7 +62,7 @@ fun SetListScreen(
                         Text("Set $set", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         when {
                             set in Catalog.FREE_SETS -> Tag("Free", tone = TagTone.Accent)
-                            st == SetState.Locked -> Tag(if (set == s.nextLockedSet) s.nextSetPrice else "Locked", tone = TagTone.Warning)
+                            st == SetState.Locked -> Tag(s.nextSetPrice, tone = TagTone.Warning)
                             st == SetState.Done -> Tag("Completed", tone = TagTone.Success)
                             else -> Tag("Unlocked", tone = TagTone.Success)
                         }

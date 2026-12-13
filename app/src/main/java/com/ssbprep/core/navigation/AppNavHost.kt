@@ -1,6 +1,11 @@
 package com.ssbprep.core.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -91,8 +96,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             navController = navController,
             startDestination = HomeRoute,
             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-            enterTransition = { fadeIn() },
-            exitTransition = { fadeOut() },
+            // Short, explicit transitions (the defaults are slow springs that feel laggy, especially
+            // when going back). Tabs cross-fade; screens slide in from the right and back out.
+            enterTransition = { if (isTabSwitch()) fadeIn(tween(TAB_MS)) else slideInHorizontally(tween(NAV_MS, easing = FastOutSlowInEasing)) { it / 5 } + fadeIn(tween(NAV_MS)) },
+            exitTransition = { if (isTabSwitch()) fadeOut(tween(TAB_MS)) else fadeOut(tween(NAV_MS / 2)) },
+            popEnterTransition = { if (isTabSwitch()) fadeIn(tween(TAB_MS)) else fadeIn(tween(NAV_MS)) },
+            popExitTransition = { if (isTabSwitch()) fadeOut(tween(TAB_MS)) else slideOutHorizontally(tween(NAV_MS, easing = FastOutSlowInEasing)) { it / 5 } + fadeOut(tween(NAV_MS / 2)) },
+            sizeTransform = null,
         ) {
             composable<HomeRoute> {
                 HomeScreen(
@@ -143,6 +153,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onMyServices = { navController.navigate(MyServicesRoute) },
                     onPhysicals = { navController.navigate(PhysicalsRoute) },
                     onAssessorPanel = { navController.navigate(AssessorPanelRoute) },
+                    onLegal = { navController.navigate(LegalRoute) },
                 )
             }
 
@@ -173,7 +184,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 UnlockScreen(
                     set = entry.toRoute<UnlockRoute>().set,
                     onBack = { navController.popBackStack() },
-                    onStartPractice = { navController.navigateToTab(TopLevel.Practice) },
+                    // Back to where the unlock started (set list or Practice tab), where the set is now open.
+                    onStartPractice = { navController.popBackStack() },
                 )
             }
             composable<HistoryRoute> {
@@ -203,6 +215,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onBook = { service -> navController.navigate(BookServiceRoute(service.code)) },
                 )
             }
+            composable<LegalRoute> { com.ssbprep.feature.profile.LegalScreen(onBack = { navController.popBackStack() }) }
             composable<PhysicalsRoute> { PhysicalsScreen(onBack = { navController.popBackStack() }) }
             composable<AssessorPanelRoute> { AssessorPanelScreen(onBack = { navController.popBackStack() }) }
             composable<DesignGalleryRoute> { DesignGalleryScreen(onBack = { navController.popBackStack() }) }
@@ -217,4 +230,13 @@ fun NavHostController.navigateToTab(tab: TopLevel) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+private const val NAV_MS = 240
+private const val TAB_MS = 150
+
+/** True when moving between two bottom-bar tabs (no slide for those). */
+private fun AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.isTabSwitch(): Boolean {
+    fun androidx.navigation.NavBackStackEntry.isTab() = TopLevel.entries.any { tab -> destination.hasRoute(tab.route::class) }
+    return initialState.isTab() && targetState.isTab()
 }

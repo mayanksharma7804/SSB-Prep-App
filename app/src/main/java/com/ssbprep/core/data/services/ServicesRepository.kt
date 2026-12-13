@@ -112,6 +112,10 @@ class ServicesRepository @Inject constructor(
         return json.decodeFromJsonElement(api.post("/createOrder", body))
     }
 
+    /** Razorpay order for a ₹50 practice set (copies not installed from Play). */
+    suspend fun createSetOrder(set: Int): OrderInfo =
+        json.decodeFromJsonElement(api.post("/createSetOrder", buildJsonObject { put("set", JsonPrimitive(set)) }))
+
     suspend fun confirmPayment(orderId: String, paymentId: String, signature: String) {
         api.post(
             "/confirmPayment",

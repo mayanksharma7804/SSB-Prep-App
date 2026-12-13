@@ -222,16 +222,45 @@ class SessionViewModel @Inject constructor(
         val clipped = text.take(if (t == TestType.TAT) 2500 else 400)
         responses[t]?.set(s.itemIndex, clipped)
         _ui.update { it.copy(response = clipped) }
+        autosave()
+    }
+
+    private var autosaveJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Saves typed answers while the candidate writes (1 s after the last keystroke), so nothing is
+     * lost if the app is closed or the phone restarts mid-test. The attempt stays "unfinished" until
+     * the test ends; History shows it and its answers either way.
+     */
+    private fun autosave(delayMs: Long = 1_000) {
+        autosaveJob?.cancel()
+        autosaveJob = viewModelScope.launch {
+            delay(delayMs)
+            persistProgress()
+        }
+    }
+
+    private suspend fun persistProgress() {
+        val s = _ui.value
+        val t = s.test ?: return
+        if (s.phase != Phase.Running) return
+        val id = attemptIds[t] ?: return
+        val list = responses[t].orEmpty()
+        dao.get(id)?.takeIf { it.finishedAt == null }?.let {
+            dao.update(it.copy(responsesJson = json.encodeToString(list), answeredCount = list.count { r -> r.isNotBlank() }, reachedIndex = maxOf(it.reachedIndex, s.itemIndex)))
+        }
     }
 
     fun onSdtResponse(index: Int, text: String) {
         val list = responses[TestType.SDT] ?: return
         list[index] = text.take(1500)
         _ui.update { it.copy(sdtResponses = list.toList()) }
+        autosave()
     }
 
     /** Advances to the next item, or finishes the test after the last one. */
     fun next() {
+        autosave(0)
         val s = _ui.value
         val last = s.itemIndex >= s.itemCount - 1
         when (s.test) {
@@ -251,12 +280,15 @@ class SessionViewModel @Inject constructor(
     // Finish / exit
 
     fun finishTest() {
+        autosaveJob?.cancel()
         stopTimer()
         val s = _ui.value
         val t = s.test ?: return
         val list = responses[t].orEmpty()
         val answered = list.count { it.isNotBlank() }
+        val pendingSave = autosaveJob
         viewModelScope.launch {
+            pendingSave?.join() // never let a late autosave overwrite the finished attempt
             val id = attemptIds[t] ?: return@launch
             dao.get(id)?.let {
                 dao.update(it.copy(finishedAt = System.currentTimeMillis(), responsesJson = json.encodeToString(list), answeredCount = answered, reachedIndex = s.itemCount))
@@ -285,6 +317,7 @@ class SessionViewModel @Inject constructor(
 
     /** Saves progress so far (as an unfinished attempt) when the user quits midway. */
     fun saveAndExit(onDone: () -> Unit) {
+        autosaveJob?.cancel()
         stopTimer()
         val s = _ui.value
         val t = s.test
