@@ -3,6 +3,7 @@
  *
  *   POST /verifyPlayPurchase   app → unlock a ₹50 practice set after Google confirms the purchase
  *   POST /createOrder          app → hold a service request (+ interview slot), create a Razorpay order
+ *   POST /createSetOrder       app → Razorpay order for a ₹50 practice set (copies not installed from Play)
  *   POST /confirmPayment       app → verify the Checkout result, mark the request paid
  *   POST /razorpayWebhook      Razorpay → same as above, server-to-server (signature-checked)
  *   GET  /health
@@ -16,7 +17,7 @@ import { PlayRest, RazorpayRest } from "./clients.ts";
 import { badRequest, errorResponse, json, type Env } from "./env.ts";
 import { FirestoreRest } from "./firestore.ts";
 import { GoogleAuth } from "./google.ts";
-import { confirmPayment, createOrder, razorpayWebhook, releaseExpiredHolds } from "./services.ts";
+import { confirmPayment, createOrder, createSetOrder, razorpayWebhook, releaseExpiredHolds } from "./services.ts";
 
 // Reused across requests in the same isolate so access tokens stay cached.
 let cached: { key: string; google: GoogleAuth } | undefined;
@@ -67,6 +68,7 @@ export default {
       const handlers: Record<string, (caller: Awaited<ReturnType<typeof requireCaller>>, body: Record<string, unknown>) => Promise<unknown>> = {
         "/verifyPlayPurchase": (c, b) => verifyPlayPurchase(deps(env), c, b),
         "/createOrder": (c, b) => createOrder(deps(env), c, b),
+        "/createSetOrder": (c, b) => createSetOrder(deps(env), c, b),
         "/confirmPayment": (c, b) => confirmPayment(deps(env), c, b, env.RAZORPAY_KEY_SECRET),
       };
       const handler = handlers[pathname];

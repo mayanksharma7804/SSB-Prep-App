@@ -7,7 +7,7 @@
  * Telegram handle into it. The handle is never readable before payment (assessors_private is
  * server-only). Unpaid holds expire after HOLD_MINUTES (cron).
  */
-import { CHECKOUT_TIMEOUT_SECONDS, HOLD_MINUTES, SERVICE_COLLECTION, SERVICE_LABELS, SERVICE_PRICES, SERVICES, slotDocId, slotProblem, type ServiceType } from "./config.ts";
+import { CHECKOUT_TIMEOUT_SECONDS, FREE_SETS, HOLD_MINUTES, MAX_SET, SET_PRICE, SERVICE_COLLECTION, SERVICE_LABELS, SERVICE_PRICES, SERVICES, slotDocId, slotProblem, type ServiceType } from "./config.ts";
 import type { RazorpayApi } from "./clients.ts";
 import type { Caller } from "./auth.ts";
 import { hmacSha256Hex, randomId, timingSafeEqual } from "./crypto.ts";
@@ -135,6 +135,38 @@ export async function createOrder(deps: ServiceDeps, caller: Caller, body: Recor
   };
 }
 
+// ---- /createSetOrder: a practice set paid through Razorpay (copies not installed from Play) ----
+
+export async function createSetOrder(deps: ServiceDeps, caller: Caller, body: Record<string, unknown>) {
+  const set = body.set;
+  if (typeof set !== "number" || !Number.isInteger(set) || set <= FREE_SETS.length || set > MAX_SET) throw badRequest("Unknown practice set.");
+  const ent = await deps.db.get(`users/${caller.uid}/private/entitlements`);
+  const owned = Array.isArray(ent.data.unlockedSets) && ent.data.unlockedSets.includes(set);
+  if (owned) throw new ApiError(409, "already-unlocked", "You already own this set.");
+
+  const receipt = randomId(20);
+  const order = await deps.razorpay.createOrder(SET_PRICE, receipt, { uid: caller.uid, kind: "practice_set", set: String(set) });
+  if (order.amount !== SET_PRICE || order.currency !== "INR") throw new Error("Razorpay order amount mismatch");
+  await deps.db.commit([
+    {
+      path: `orders/${order.id}`,
+      set: { uid: caller.uid, kind: "practice_set", set, amount: SET_PRICE, currency: "INR", status: "created", ...(deps.testMode ? { test: true } : {}) },
+      precondition: { exists: false },
+      transforms: [{ field: "createdAt", kind: "serverTime" }],
+    },
+  ]);
+  return {
+    requestId: receipt,
+    orderId: order.id,
+    amount: SET_PRICE,
+    currency: "INR",
+    keyId: deps.razorpay.keyId,
+    description: `Practice Set ${set} (TAT + WAT + SRT)`,
+    prefillEmail: caller.email ?? "",
+    timeoutSeconds: CHECKOUT_TIMEOUT_SECONDS,
+  };
+}
+
 const slotTaken = () => new ApiError(409, "slot-taken", "Sorry, that slot was just taken. Please pick another.");
 
 /** Marks an unpaid request expired and frees its held slot. Loses quietly to a concurrent payment. */
@@ -169,8 +201,11 @@ export async function expireRequest(db: Db, d: Doc): Promise<boolean> {
 
 export interface PaidResult {
   result: "paid" | "duplicate";
-  service: ServiceType;
-  requestId: string;
+  /** Set for service requests. */
+  service?: ServiceType;
+  requestId?: string;
+  /** Set for practice-set purchases. */
+  set?: number;
 }
 
 /**
@@ -181,6 +216,7 @@ export async function markPaid(db: Db, orderId: string, paymentId: string, amoun
   return withRetry(async () => {
     const [pay, order] = await Promise.all([db.get(`payments/${paymentId}`), db.get(`orders/${orderId}`)]);
     if (!order.exists) throw new ApiError(404, "not-found", "Unknown order.");
+    if (order.data.kind === "practice_set") return markSetPaid(db, order, pay, paymentId, amountPaid, currency);
     const o = order.data as { uid: string; service: ServiceType; assessorId: string; requestId: string; amount: number; currency: string };
     if (pay.exists) return { result: "duplicate" as const, service: o.service, requestId: o.requestId };
     if (amountPaid !== o.amount || currency !== o.currency) {
@@ -243,6 +279,34 @@ export async function markPaid(db: Db, orderId: string, paymentId: string, amoun
     await db.commit(writes); // ConflictError → withRetry re-reads (a concurrent call may have won)
     return { result: "paid" as const, service: o.service, requestId: o.requestId };
   });
+}
+
+/** Records a Razorpay payment for a practice set and unlocks it (idempotent). */
+async function markSetPaid(db: Db, order: Doc, pay: Doc, paymentId: string, amountPaid: number, currency: string): Promise<PaidResult> {
+  const o = order.data as { uid: string; set: number; amount: number; currency: string };
+  if (pay.exists) return { result: "duplicate", set: o.set };
+  if (amountPaid !== o.amount || currency !== o.currency) {
+    console.error("Amount mismatch", { orderId: order.path, paymentId, amountPaid, expected: o.amount, currency });
+    throw precondition("Payment amount mismatch.");
+  }
+  await db.commit([
+    {
+      path: `payments/${paymentId}`,
+      set: { uid: o.uid, orderId: order.path.split("/")[1], kind: "practice_set", set: o.set, amount: amountPaid, currency, ...(order.data.test === true ? { test: true } : {}) },
+      precondition: { exists: false },
+      transforms: [{ field: "createdAt", kind: "serverTime" }],
+    },
+    { path: order.path, set: { status: "paid", paymentId }, merge: true, precondition: { updateTime: order.updateTime! }, transforms: [{ field: "paidAt", kind: "serverTime" }] },
+    {
+      path: `users/${o.uid}/private/entitlements`,
+      merge: true,
+      transforms: [
+        { field: "unlockedSets", kind: "arrayUnion", values: [o.set] },
+        { field: "updatedAt", kind: "serverTime" },
+      ],
+    },
+  ]);
+  return { result: "paid", set: o.set };
 }
 
 // ---- /confirmPayment ------------------------------------------------------------------------

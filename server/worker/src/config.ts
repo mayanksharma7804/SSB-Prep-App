@@ -24,9 +24,11 @@ export const SERVICE_COLLECTION: Record<ServiceType, "bookings" | "dossiers"> = 
 export const HOLD_MINUTES = 20;
 export const CHECKOUT_TIMEOUT_SECONDS = 15 * 60;
 
-// ---- Practice sets sold via Google Play Billing ----
+// ---- Practice sets: Google Play Billing when installed from Play, otherwise Razorpay ----
 export const FREE_SETS = [1, 2];
 export const MAX_SET = 6;
+/** Razorpay price of one practice set, in paise. */
+export const SET_PRICE = 50_00;
 
 /** Play product id → the practice set it unlocks (TAT + WAT + SRT together), or null. */
 export function setNumberForProduct(productId: string): number | null {

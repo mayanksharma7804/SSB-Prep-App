@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { beforeEach, describe, it } from "node:test";
 import { accountIdFor, revokeVoidedPurchases, verifyPlayPurchase } from "../src/billing.ts";
 import { ApiError } from "../src/env.ts";
-import { confirmPayment, createOrder, markPaid, razorpayWebhook, releaseExpiredHolds, telegramHandle } from "../src/services.ts";
+import { confirmPayment, createOrder, createSetOrder, markPaid, razorpayWebhook, releaseExpiredHolds, telegramHandle } from "../src/services.ts";
 import { FakePlay, FakeRazorpay, MemoryDb } from "./fakes.ts";
 
 const T0 = Date.parse("2026-12-14T10:00:00+05:30"); // Monday morning IST
@@ -285,5 +285,39 @@ describe("play billing", () => {
     assert.equal(db.data("worker_state/voided")!.lastCheckMs, clock);
     assert.equal(play.voidedQueriedFrom, clock - 86400_000);
     await assert.rejects(verifyPlayPurchase(deps(), alice, { productId: "practice_set_3", purchaseToken: "tok-123456789" }), errCode("failed-precondition"));
+  });
+});
+
+describe("practice sets via Razorpay", () => {
+  it("unlocks the set after a verified payment, once", async () => {
+    const o = await createSetOrder(deps(), alice, { set: 4, amount: 1 });
+    assert.equal(o.amount, 5000); // server price, client amount ignored
+    rzp.payments.set("pay_s", { id: "pay_s", order_id: o.orderId, status: "captured", amount: 5000, currency: "INR" });
+    const r = await confirmPayment(deps(), alice, { orderId: o.orderId, paymentId: "pay_s", signature: sign(o.orderId, "pay_s") }, SECRET);
+    assert.equal(r.result, "paid");
+    assert.equal(r.set, 4);
+    assert.deepEqual(db.data("users/alice/private/entitlements")!.unlockedSets, [4]);
+    const again = await markPaid(db, o.orderId, "pay_s", 5000, "INR");
+    assert.equal(again.result, "duplicate");
+    await assert.rejects(createSetOrder(deps(), alice, { set: 4 }), errCode("already-unlocked"));
+  });
+
+  it("rejects free, unknown and foreign set orders", async () => {
+    await assert.rejects(createSetOrder(deps(), alice, { set: 2 }), errCode("invalid-argument"));
+    await assert.rejects(createSetOrder(deps(), alice, { set: 7 }), errCode("invalid-argument"));
+    await assert.rejects(createSetOrder(deps(), alice, { set: "3" }), errCode("invalid-argument"));
+    const o = await createSetOrder(deps(), alice, { set: 3 });
+    rzp.payments.set("pay_b", { id: "pay_b", order_id: o.orderId, status: "captured", amount: 5000, currency: "INR" });
+    await assert.rejects(
+      confirmPayment(deps(), bob, { orderId: o.orderId, paymentId: "pay_b", signature: sign(o.orderId, "pay_b") }, SECRET),
+      errCode("permission-denied"),
+    );
+    assert.equal(db.data("users/bob/private/entitlements"), undefined);
+  });
+
+  it("does not unlock on an amount mismatch", async () => {
+    const o = await createSetOrder(deps(), alice, { set: 5 });
+    await assert.rejects(markPaid(db, o.orderId, "pay_x", 100, "INR"), errCode("failed-precondition"));
+    assert.equal(db.data("users/alice/private/entitlements"), undefined);
   });
 });
