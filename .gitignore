@@ -43,3 +43,6 @@ content-private/
 # Cloudflare Worker local state / local secrets
 .wrangler/
 .dev.vars*
+
+# Beta APKs for testers
+dist/
