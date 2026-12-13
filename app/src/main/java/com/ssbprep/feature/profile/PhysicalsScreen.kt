@@ -63,9 +63,9 @@ data class PhysicalsForm(
 ) {
     val heightCm: Int? get() = height.toIntOrNull()
     val weightKg: Int? get() = weight.toIntOrNull()
-    val heightError: String? get() = heightCm?.let { if (it !in 120..230) "Enter height in cm (120–230)" else null } ?: if (height.isNotEmpty()) "Numbers only" else null
-    val weightError: String? get() = weightKg?.let { if (it !in 30..200) "Enter weight in kg (30–200)" else null } ?: if (weight.isNotEmpty()) "Numbers only" else null
-    val attemptsError: String? get() = attempts.toIntOrNull()?.let { if (it !in 0..30) "0–30" else null } ?: if (attempts.isNotEmpty()) "Numbers only" else null
+    val heightError: String? get() = rangeError(height, 120..230, "Enter height in cm (120–230)")
+    val weightError: String? get() = rangeError(weight, 30..200, "Enter weight in kg (30–200)")
+    val attemptsError: String? get() = rangeError(attempts, 0..30, "Enter 0–30")
     val valid: Boolean get() = heightError == null && weightError == null && attemptsError == null
 
     /** BMI, when both height and weight are valid. */
@@ -192,6 +192,13 @@ fun PhysicalsScreen(onBack: () -> Unit, vm: PhysicalsViewModel = hiltViewModel()
             Spacer(Modifier.height(Spacing.lg))
         }
     }
+}
+
+/** null when [text] is empty or a number inside [range]; otherwise [message]. */
+internal fun rangeError(text: String, range: IntRange, message: String): String? {
+    if (text.isEmpty()) return null
+    val n = text.toIntOrNull() ?: return message
+    return if (n in range) null else message
 }
 
 private fun bmiLabel(bmi: Double) = when {

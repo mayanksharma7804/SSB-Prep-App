@@ -111,8 +111,9 @@ flow with briefings, total time (1 h 54 min) and celebration · Play Billing unl
 verification · history & review · 6 SRT sets · Learn (M3) with search + OLQ self-assessment.
 
 **Remaining, in order (Spark pivot — see §2d):**
-1. Learn screens + search verified on Pixel 2026-12-13 ✅. Full dossier run still pending (owner
-   busy with phone) — Fast timers fixed (was never applied) and now 100× (~70 s total).
+1. ✅ Verified on Pixel 2026-12-13: Learn + search, full dossier TAT→WAT→SRT→SDT→🎉 at 100×,
+   countdown widget (pin dialog, live refresh), Physicals (range-check bug fixed). Booking screen
+   shows "Not available" until assessors are seeded (owner Step 4).
 2. **Rework for Spark**: remove Storage usage from the app (avatar → Firestore thumbnail; paid
    content → Firestore docs), client-side account deletion, direct RSS news; rewrite
    firestore.rules for client-side slots/booking requests + practice content gating; re-run rules tests.
