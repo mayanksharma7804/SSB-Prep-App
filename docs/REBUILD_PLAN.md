@@ -116,9 +116,13 @@ verification · history & review · 6 SRT sets · Learn (M3) with search + OLQ s
 2. **Rework for Spark**: remove Storage usage from the app (avatar → Firestore thumbnail; paid
    content → Firestore docs), client-side account deletion, direct RSS news; rewrite
    firestore.rules for client-side slots/booking requests + practice content gating; re-run rules tests.
-3. **Cloudflare Worker** (`server/worker/`): auth + App Check verification, Firestore REST client,
-   `/verifyPlayPurchase`, `/createOrder`, `/confirmPayment`, `/razorpayWebhook`, cron (release
-   expired slot holds, voided-purchase check); unit tests; deploy guide in OWNER_SETUP.md.
+3. ✅ **Cloudflare Worker** (`server/worker/`, done 2026-12-13, 36 tests): auth + App Check,
+   Firestore REST, `/verifyPlayPurchase`, `/createOrder` (holds request + slot 20 min, Checkout
+   timeout 15 min), `/confirmPayment`, `/razorpayWebhook`, crons. Not deployed yet — needs owner
+   steps 1–3 in OWNER_SETUP.md. Request docs: `bookings|dossiers/{id}` {userId, service, assessorId,
+   assessorName, name, amount, orderId, status awaiting_payment→paid|expired→completed|cancelled,
+   holdExpiresAt, telegram (only after paid), slotConflict?, date/slot/startsAt/entry for
+   interviews}; slot docs {state held|booked, bookingId, holdExpiresAt}.
 4. **M5 services UI**: assessor picker, Mock Interview (pick slot 9:00/10:15 PM → pay → shows
    Telegram handle + booking ID), Dossier Analysis (pay → shows Telegram handle + file-naming
    instructions), "My services" list, Razorpay `PaymentResultWithDataListener` in MainActivity.
@@ -132,7 +136,9 @@ verification · history & review · 6 SRT sets · Learn (M3) with search + OLQ s
 8. M7: release build check (R8), unit tests for timers/entitlements, GitHub Actions CI, Crashlytics
    check, accessibility pass, store listing assets, signed AAB, closed testing.
 
-**Waiting on owner:** logo colourway (1 tri-service / 2 blue / 3 navy+gold) · public support
+**Waiting on owner (2026-12-13):** steps 0–6 in `docs/OWNER_SETUP.md` (rewritten as a
+beginner click-by-click guide; owner will report "Step N done"). Owner can't spend money — all of
+it is free except the one-time US$25 Play Console fee (Step 7, flagged). Old note: logo colourway (1 tri-service / 2 blue / 3 navy+gold) · public support
 email (`SUPPORT_EMAIL` in ProfileScreen.kt is blank) · Spark-pivot owner tasks in §2d (Cloudflare
 account, service account, regenerated Razorpay secret, Play products). OWNER_SETUP.md must be
 rewritten for the Spark + Worker setup (Blaze steps no longer apply).

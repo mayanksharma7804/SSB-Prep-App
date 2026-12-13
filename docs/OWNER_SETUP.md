@@ -1,138 +1,164 @@
-# Owner setup checklist (Firebase Spark + Cloudflare Worker)
+# SSB Prep: what you (the owner) need to do
 
-These are things only the account owner can do. Run commands from the repo root in PowerShell unless a step says otherwise.
-**Never paste secrets into code, chat or commits.** Use the hidden prompts shown below.
+Do these steps in order. Each one takes 5–15 minutes. When you finish a step, tell Claude **"Step N done"**. Claude does everything else: coding, deploying, testing and seeding data.
 
-The architecture is in `docs/REBUILD_PLAN.md` §2d. In short:
-- **Firebase on the free Spark plan:** Auth, Firestore and App Check. No Cloud Functions and no Storage.
-- **A free Cloudflare Worker (`server/worker`):**
-  - Verifies Play purchases.
-  - Runs Razorpay orders and the webhook.
-  - Holds interview slots.
-  - After a candidate pays, shows them the assessor's Telegram handle.
+## Money: what is free and what isn't
+
+| Item | Cost |
+|---|---|
+| Firebase (Spark plan) | **Free**, no card |
+| Google Cloud service account | **Free**, no card, no billing needed |
+| Cloudflare Worker (our mini-server) | **Free**, no card |
+| Razorpay | **No fee to set up.** Razorpay keeps about 2% (+GST) of each payment a candidate makes. You never pay anything from your own pocket. |
+| Google Play Console | **US$25, paid once in your lifetime.** Google charges this to publish any app on the Play Store. There is no free way around it. You only need it in Step 7, just before launch. If you already have a Play developer account, there's nothing to pay. |
+
+Nothing here becomes paid later by surprise:
+- The Spark plan has no billing account, so Firebase can't charge you. Over the free limit, it just stops working for the day.
+- The Cloudflare free plan works the same way.
+
+## Rules for secrets (important)
+- **Never paste a password, key secret or JSON key file into chat with Claude**, into WhatsApp, or into any file in the project folder.
+- When a step says *"type it into the hidden prompt"*, the terminal shows nothing while you type or paste. That's normal. Press Enter.
+- Keep downloaded key files in **`D:\keys\`**. Create this folder. It's outside the project, so the files can never be uploaded to GitHub.
+
+## How to open a terminal (needed in some steps)
+1. Press **Windows key**, type **PowerShell**, press Enter.
+2. To go to the project folder, type this and press Enter:
+   ```
+   cd "D:\SSB Prep"
+   ```
 
 ---
 
-## 1. Rotate leaked keys (do this first)
-- **Razorpay:** the live key secret was pasted into a chat, so treat it as compromised.
-  - Go to Dashboard → Account & Settings → API Keys → **Regenerate**.
-  - Enter the new secret only in step 4 (`wrangler secret put`).
-- **NewsAPI:** the app no longer uses it. Delete the key or the account.
+## Step 0: Connect your Pixel for testing (every time Claude wants to test)
+You don't need Android Studio for this.
 
-## 2. Firebase project `ssb-prep-app` (Spark / free)
-1. Build → Authentication → Sign-in method: enable **Email/Password** and **Google**.
-2. Build → Firestore: create the database in **asia-south1 (Mumbai)** in production mode, if it doesn't exist yet.
-3. App Check:
-   - Register the Android app with **Play Integrity**.
-   - For debug builds, add the debug token from Logcat (`DebugAppCheckProvider`) under *Manage debug tokens*.
-4. Project settings → Your apps → Android:
-   - Add the **SHA-1 and SHA-256** fingerprints for your debug key (`gradlew signingReport`), your upload key, and the Play App Signing key (from Play Console).
-   - Download the new `google-services.json` into `app/`.
-5. Deploy the security rules and indexes:
+1. Phone and laptop must be on the **same Wi-Fi**.
+2. On the Pixel: **Settings → System → Developer options → Wireless debugging**. Turn it **ON**, then tap the words "Wireless debugging" to open its page.
+3. Tap **"Pair device with pairing code"**. A box shows a **6-digit code** and an **IP address & port**, for example `192.168.1.105:37421`.
+4. **Keep that box open.** Tell Claude the code and the IP:port. Pairing codes are not secret. Claude pairs and connects.
+
+   Or run it yourself in PowerShell:
    ```
-   npm i -g firebase-tools   # once
-   firebase login
-   firebase deploy --only firestore
+   & "D:\Android\Sdk\platform-tools\adb.exe" pair 192.168.1.105:37421 123456
    ```
+   Use your own IP:port and code.
+5. You only need to pair once. Later, just turn Wireless debugging on and tell Claude.
 
-## 3. Service account for the Worker
-This account lets the Worker write to Firestore and call the Play Developer API.
+> In Android Studio, the same option is in the device drop-down at the top of the window: **"Pair Devices Using Wi-Fi"**. If you don't see a drop-down, use **View → Tool Windows → Device Manager**, then the Wi-Fi icon. The phone steps above are simpler.
 
-1. Open console.cloud.google.com and select project **ssb-prep-app**. Go to IAM & Admin → **Service accounts** → *Create*.
-   - Name: `ssbprep-worker`.
-   - Role: **Cloud Datastore User**. Nothing else.
-2. Open the account → **Keys** → Add key → JSON. Save the file **outside the repo**, for example `D:\keys\ssbprep-worker.json`.
-3. Note the account's email, `ssbprep-worker@ssb-prep-app.iam.gserviceaccount.com`. You need it for Play Console in step 7.
+## Step 1: Regenerate the Razorpay secret (free)
+The old live secret was pasted into a chat, so it must be replaced.
+1. Log in at **dashboard.razorpay.com** (Live mode, the toggle at the top).
+2. **Account & Settings → API Keys → Regenerate Key**. Confirm.
+3. You'll see a **Key ID** (`rzp_live_…`) and a **Key Secret**. Click **Download Key Details** and save the file in `D:\keys\`. The secret is shown only once.
+4. While you're in Razorpay: **Account & Settings → Payment Capture → Automatic capture → ON**. Choose immediate capture if it asks.
 
-## 4. Cloudflare Worker (free plan, no card)
-1. Create a free account at dash.cloudflare.com. Pick a `workers.dev` subdomain when it asks.
-2. Install, test and log in:
+Tell Claude: "Step 1 done". Don't send the keys.
+
+## Step 2: Create the service account (free, no billing)
+This is the robot account our mini-server uses to read and write the database and to check Play purchases.
+1. Go to **console.cloud.google.com** and log in with the same Google account as Firebase.
+2. At the top, click the project picker and choose **ssb-prep-app**.
+3. Left menu (☰) → **IAM & Admin → Service Accounts → + Create service account**.
+   - Name: `ssbprep-worker`. Click **Create and continue**.
+   - Role: search **Cloud Datastore User**, select it, click **Continue**, then **Done**.
+4. Click the new account (`ssbprep-worker@ssb-prep-app.iam.gserviceaccount.com`). Go to the **Keys** tab → **Add key → Create new key → JSON → Create**. A `.json` file downloads.
+5. Move that file to **`D:\keys\ssbprep-worker.json`**. Rename it exactly to that.
+6. If it says **"Key creation is disabled"** (an organisation policy), tell Claude. There's a workaround.
+
+Tell Claude: "Step 2 done". Claude reads the file directly from the computer and never shows its contents.
+
+## Step 3: Cloudflare account (free, no card)
+1. Go to **dash.cloudflare.com/sign-up**. Sign up with your email and a password, then verify your email.
+2. In the left menu open **Workers & Pages**. If it asks you to choose a **workers.dev subdomain**, pick any name, for example `ssbprep`. Skip any plan or upgrade screen; the **Free** plan is enough.
+3. Open PowerShell (see above) and run:
    ```
-   cd server\worker
-   npm ci
-   npm test
+   cd "D:\SSB Prep\server\worker"
    npx wrangler login
    ```
-3. Enter the secrets. Each command opens a hidden prompt, so paste the value there:
+   A browser opens. Click **Allow**, then close the browser tab.
+4. In the same PowerShell window, add the secrets. Run each line, then **paste the value into the hidden prompt** and press Enter. If it asks *"create a new Worker?"*, type `y`.
    ```
-   npx wrangler secret put RAZORPAY_KEY_ID          # rzp_live_… (the key id, not the secret)
-   npx wrangler secret put RAZORPAY_KEY_SECRET      # the NEW secret from step 1
-   npx wrangler secret put RAZORPAY_WEBHOOK_SECRET  # any long random string; reuse it in step 6
-   Get-Content D:\keys\ssbprep-worker.json -Raw | npx wrangler secret put GCP_SERVICE_ACCOUNT_JSON
+   npx wrangler secret put RAZORPAY_KEY_ID
    ```
-4. Deploy:
+   Paste the **Key ID** from Step 1 (`rzp_live_…`).
    ```
-   npx wrangler deploy
+   npx wrangler secret put RAZORPAY_KEY_SECRET
    ```
-   It prints the URL, for example `https://ssbprep-worker.<subdomain>.workers.dev`.
-   Opening `<url>/health` should show `{"ok":true}`.
-5. Paste that URL into `gradle.properties` as `ssbprep.workerUrl=https://…`.
-6. After that, `npx wrangler tail` shows live logs.
-   - The logs never contain secrets or card data.
-   - Cron jobs run on their own: unpaid slot holds are released every 5 minutes, and refunded set purchases are revoked every hour.
-
-> Free-plan limits: 100,000 requests a day and 10 ms of CPU per request. That is far more than launch needs.
-
-## 5. Seed assessors and give yourself admin
-The seed file `functions/seed/assessors.local.json` is gitignored. It holds each assessor's public profile, plus `private.email` and `private.telegram`. The Telegram handle is only ever shown to a candidate **after they pay**.
-
-```
-cd functions
-npm ci
-$env:GOOGLE_APPLICATION_CREDENTIALS = "D:\keys\ssbprep-worker.json"
-npm run seed:assessors -- --project ssb-prep-app
-```
-
-To set your admin role:
-1. Firebase console → Project settings → Service accounts → **Generate new private key**. This gives you an Admin SDK key, which is the only kind that can set roles.
-2. Run:
+   Paste the **new Key Secret** from Step 1.
    ```
-   $env:GOOGLE_APPLICATION_CREDENTIALS = "D:\keys\firebase-admin.json"
-   npm run set-role -- --email <your login email> --role admin
-   npm run set-role -- --email <assessor login email> --role assessor --assessor mayank-sharma
+   npx wrangler secret put RAZORPAY_WEBHOOK_SECRET
    ```
-3. **Delete that admin key afterwards**: Cloud console → Service accounts → firebase-adminsdk → Keys.
+   Make up a long random password (30+ letters and digits), paste it, and **save it in `D:\keys\webhook-secret.txt`**. You need it again in Step 5.
 
-Sign out and back in on the app to see the assessor panel.
+Tell Claude: "Step 3 done". Claude then adds the service-account key, deploys the server and gives you its web address.
 
-## 6. Razorpay
-1. Account & Settings → **Payment capture**: turn on **automatic capture**.
-2. Webhooks → Add:
-   - URL: `https://<your worker>/razorpayWebhook`
-   - Events: **payment.captured** and **order.paid**
-   - Secret: the same value as `RAZORPAY_WEBHOOK_SECRET`
-3. Test it in Razorpay **test mode** first, with test keys in the Worker. Then switch both to live.
+## Step 4: Firebase console checks (free)
+Open **console.firebase.google.com** and choose **ssb-prep-app**.
+1. **Build → Authentication → Sign-in method**: make sure **Email/Password** and **Google** are both **Enabled**.
+2. **Build → Firestore Database**: it should show a database. If it asks to create one, choose **production mode** and location **asia-south1 (Mumbai)**.
+3. **Build → App Check → Apps**: click the Android app → **Play Integrity → Register**. If it asks for a SHA-256 fingerprint, tell Claude and Claude will give it to you. Leave **"Enforce"** OFF for now. Claude tells you when to turn it on.
 
-## 7. Google Play Console (before release)
-1. Create the app (`com.ssbprep`) and enroll in **Play App Signing**.
-2. Monetize → Products → In-app products: create **practice_set_3** to **practice_set_6**.
-   - One-time purchase, ₹50 each.
-   - Title: "Practice Set N (TAT + WAT + SRT)".
-3. Users & permissions → **Invite** `ssbprep-worker@ssb-prep-app.iam.gserviceaccount.com`.
-   - App permissions: *View financial data* and *Manage orders and subscriptions*.
-   - This lets the Worker verify and acknowledge purchases, and see refunds.
-   - It can take up to 24 h to take effect.
-4. Real-time developer notifications are **not needed**, because the Worker polls for refunds every hour.
-5. If your developer account is a **personal account created after Nov 2023**, Play requires a **closed test with ≥12 testers for 14 consecutive days** before you can apply for production. Recruit testers early.
+Tell Claude: "Step 4 done". Claude then deploys the database security rules and adds your assessor profile.
 
-## 8. Upload key (keep it safe forever)
-```
-keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
-```
-Create `keystore.properties` next to `settings.gradle.kts`. It is gitignored.
-```
-storeFile=upload.jks
-storePassword=…
-keyAlias=upload
-keyPassword=…
-```
-Back up `upload.jks` and its passwords in a password manager.
+## Step 5: Razorpay webhook (free, after Claude gives you the server address)
+1. Razorpay dashboard (Live mode) → **Account & Settings → Webhooks → + Add New Webhook**.
+2. **Webhook URL**: the address Claude gives you, ending in `/razorpayWebhook`.
+3. **Secret**: the password you saved in `D:\keys\webhook-secret.txt` in Step 3.
+4. **Active events**: tick **payment.captured** and **order.paid**. Then **Create Webhook**.
 
-## 9. Paid practice content
-1. Put sets 3–6 in `content-private/`. The TAT images are already there.
-2. Run:
-   ```
-   cd functions
-   $env:GOOGLE_APPLICATION_CREDENTIALS = "D:\keys\ssbprep-worker.json"
-   npm run upload:content -- --project ssb-prep-app
-   ```
+Tell Claude: "Step 5 done".
+
+## Step 6: Admin role for you (free, 5 minutes)
+This lets you see the assessor panel in the app.
+1. Firebase console → ⚙ **Project settings → Service accounts → Generate new private key → Generate key**.
+2. Save it as **`D:\keys\firebase-admin.json`** and tell Claude **which email you log into the app with**.
+3. Claude gives you the admin role. Then **delete that key**:
+   - console.cloud.google.com → IAM & Admin → Service Accounts → `firebase-adminsdk-…` → **Keys** → 🗑 delete the key you just made.
+   - Then delete the file from `D:\keys\`.
+
+## Step 7: Google Play Console (only before launch; US$25 once)
+1. Go to **play.google.com/console** and create a developer account (US$25 once). If you already have one, skip this.
+   > A **personal** account created after Nov 2023 must run a **closed test with at least 12 testers for 14 days** before going public. Start finding 12 friends with Android phones early.
+2. **Create app**:
+   - Name: SSB Prep
+   - Default language: English (India)
+   - App
+   - Free
+3. Claude builds the first release file (AAB) for you to upload. After that:
+   - **Monetize → Products → In-app products → Create product**, four times:
+     - Product IDs: `practice_set_3`, `practice_set_4`, `practice_set_5`, `practice_set_6`
+     - Name: "Practice Set N (TAT + WAT + SRT)"
+     - Price: ₹50
+     - Activate each one.
+   - **Users and permissions → Invite new users** → email `ssbprep-worker@ssb-prep-app.iam.gserviceaccount.com`:
+     - **App permissions** → add SSB Prep → tick **View financial data** and **Manage orders and subscriptions** → **Invite user**.
+     - Google can take up to 24 hours to activate this.
+
+## Step 8: Upload key (at launch; Claude will guide you live)
+This is the key that signs your app. Claude runs the command with you. You choose the passwords, and you keep the file and passwords **forever**, for example in Google Password Manager or a notebook. Losing them makes updating the app painful.
+
+---
+
+### Progress tracker
+- [ ] Step 0 Pixel paired
+- [ ] Step 1 Razorpay secret regenerated + auto-capture on
+- [ ] Step 2 Service account key in `D:\keys\ssbprep-worker.json`
+- [ ] Step 3 Cloudflare account + wrangler login + 3 secrets
+- [ ] Step 4 Firebase checks
+- [ ] Step 5 Razorpay webhook
+- [ ] Step 6 Admin role
+- [ ] Step 7 Play Console (before launch)
+- [ ] Step 8 Upload key (at launch)
+
+---
+
+## Reference for Claude / developers (owner can ignore)
+- Worker deploy: `cd server\worker; npm ci; npm test; Get-Content D:\keys\ssbprep-worker.json -Raw | npx wrangler secret put GCP_SERVICE_ACCOUNT_JSON; npx wrangler deploy`. Then put the URL in `gradle.properties` → `ssbprep.workerUrl`. Health check: `<url>/health`.
+- Rules and indexes: `firebase deploy --only firestore`. The CLI is already logged in on this PC.
+- Seed assessors (gitignored `functions/seed/assessors.local.json`, which includes the private `telegram` handle): `cd functions; $env:GOOGLE_APPLICATION_CREDENTIALS="D:\keys\ssbprep-worker.json"; npm run seed:assessors -- --project ssb-prep-app`.
+- Roles: `$env:GOOGLE_APPLICATION_CREDENTIALS="D:\keys\firebase-admin.json"; npm run set-role -- --email <email> --role admin` (and `--role assessor --assessor mayank-sharma`).
+- Paid content: the same service-account env, then `npm run upload:content -- --project ssb-prep-app`.
+- Worker crons: release unpaid holds every 5 min, and revoke voided Play purchases hourly. Play RTDN isn't needed.
+- Free-plan limits: Cloudflare allows 100k requests a day and 10 ms CPU per request. Firestore Spark allows 50k reads and 20k writes a day.
